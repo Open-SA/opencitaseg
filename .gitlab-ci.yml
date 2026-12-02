@@ -22,7 +22,8 @@ composer_audit:
   script:
     - echo "Validando estructura del composer.json..."
     - composer validate --no-check-all
-    - echo "Escaneando vulnerabilidades en librerías"
+    - echo "Escaneando vulnerabilidades en librerías..."
+    - composer audit --locked
 
 phpcs:
   stage: lint
@@ -37,6 +38,46 @@ phpcs:
   script:
     - echo "Verificando PSR-12 en todos los archivos PHP, ignorando vendor..."
     - phpcs --standard=PSR12 --extensions=php --ignore=vendor/*,stubs/* --report=full --warning-severity=0 .
+
+sonarqube-check:
+  stage: lint
+  image: sonarsource/sonar-scanner-cli:latest
+  tags:
+    - sonarqube
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+    GIT_DEPTH: "0"
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH =~ /^release\//
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - sonar-scanner -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.token=$SONAR_TOKEN
+
+# psalm.xml apunta a ../../src, ../../inc y ../../stubs: el plugin tiene que
+# estar dentro de un GLPI real, por eso se usa la imagen oficial de GLPI 12
+# (PHP 8.3) y se copia el plugin a /var/www/glpi/plugins, como en opengchat.
+# --taint-analysis es lo que hace el analisis de seguridad (A.8.29); psalm a
+# secas solo revisa tipos.
+psalm-taint:
+  stage: lint
+  image: ghcr.io/glpi-project/githubactions-glpi-apache:php-8.3-glpi-12.0.x
+  tags:
+    - opensa
+    - docker
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH =~ /^release\//
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cp -r "$CI_PROJECT_DIR" /var/www/glpi/plugins/opencitaseg
+    - cd /var/www/glpi/plugins/opencitaseg
+    - composer install --no-interaction --no-progress
+    - vendor/bin/psalm --taint-analysis --no-progress
 
 build_job:
   stage: build
@@ -78,7 +119,7 @@ package_job:
       echo "Moviendo archivos al directorio de destino..."
       for item in $(ls -A); do
         case "$item" in
-          "${DEST_FOLDER}"| ".git"| ".git-hooks"| ".gitlab-ci.yml"| ".github"| "tests"| ".gitignore"| ".php-cs-fixer.php"| "phpstan.neon"| "phpunit.xml")
+          "${DEST_FOLDER}"| ".git"| ".git-hooks"| ".gitlab-ci.yml"| ".github"| "tests"| "tools"| "var"| ".gitignore"| ".php-cs-fixer.php"| "phpstan.neon"| "phpunit.xml"| "psalm.xml"| "sonar-project.properties"| ".sonar"| "security"| "stubs")
             echo "Ignorando ${item}..."
             continue
             ;;
@@ -87,14 +128,13 @@ package_job:
             ;;
         esac
       done
-    
+
     - echo "Empaquetando el directorio ${DEST_FOLDER}..."
     - zip -r "${ZIP_NAME}" "${DEST_FOLDER}"
 
     - echo "Subiendo el paquete al Package Registry..."
     - |
       curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "${ZIP_NAME}" "${PACKAGE_REGISTRY_URL}/${ZIP_NAME}"
-
 
 release_job:
   stage: release
@@ -112,4 +152,3 @@ release_job:
       release-cli create --name "Release ${CI_COMMIT_TAG}" --tag-name "${CI_COMMIT_TAG}" \
         --description "Release generada automáticamente con las librerías de composer instaladas." \
         --assets-link "{\"name\":\"${ZIP_NAME}\",\"url\":\"${PACKAGE_REGISTRY_URL}/${ZIP_NAME}\"}"
-    
