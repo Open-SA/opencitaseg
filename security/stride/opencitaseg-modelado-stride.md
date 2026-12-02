@@ -3,7 +3,7 @@
 > **Evidencia aplicada del procedimiento PR-GLP-145 – Modelado de Amenazas STRIDE para Desarrollo.**
 > Estado: BORRADOR de evidencia. Pendiente: Aprobación formal del procedimiento.
 > Ubicación de registro: `security/stride/` del repositorio `opencitaseg`.
-> Fecha de análisis: 02/12/2026 · Analista: Joaquín Etchegaray · Versión del plugin analizada: 12.2.3 (GLPI 12, línea 12.2.x)
+> Fecha de análisis: 02/12/2026 · Analista: Joaquín Etchegaray · Versión del plugin analizada: 12.2.2 (GLPI 12, línea 12.2.x)
 
 ---
 
@@ -159,13 +159,13 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | ID | PLG-STRIDE-007 |
 | Componente afectado | `front/config.form.php` / `templates/config.html.twig` |
 | Categoría STRIDE | T (Tampering) |
-| Descripción de la amenaza | `front/config.form.php` modifica la configuración de la entidad por POST. La plantilla `config.html.twig` no incluye explícitamente el campo `_glpi_csrf_token`; si el core no lo agrega ni lo exige, un sitio externo podría forzar a un administrador logueado a cambiar la configuración. |
+| Descripción de la amenaza | `front/config.form.php` modifica la configuración de la entidad por POST. Un sitio externo podría intentar forzar a un administrador logueado a enviar ese POST (CSRF). |
 | Probabilidad | Baja |
 | Impacto | Medio |
-| Riesgo resultante | **Medio (a verificar)** |
-| Mitigación | Pendiente de verificación: confirmar en GLPI 12 que un POST a `config.form.php` sin token es rechazado. Si no lo es, agregar `<input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">` en la plantilla, con trazabilidad issue → commit → tag. |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | GLPI 12 valida el CSRF en el core a partir de los headers del navegador (`Origin` / `Sec-Fetch-Site`) y deprecó el token `_glpi_csrf_token`; por eso el port a 12 quitó de la plantilla el token y el `csrf_compliant` que usa la línea 11. Verificado en GLPI 12.0.2 con una sesión válida: un POST con `Sec-Fetch-Site: cross-site` es rechazado y no modifica la configuración; uno `same-origin` se acepta. Issue #43. |
 | Responsable | Joaquín Etchegaray |
-| Estado | Pendiente de verificación |
+| Estado | Mitigado |
 | Fecha de identificación / revisión | 02/12/2026 |
 
 ### PLG-STRIDE-008
@@ -229,10 +229,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Las plantillas de notificación se revisaron para evitar fuga de datos. | Sí (sin contenido de la cita; nombre escapado; fail-closed con privados, ver PLG-STRIDE-004/005) |
 | Los hooks de alto tráfico fueron revisados por impacto de rendimiento/DoS. | Sí |
 | Los derechos por defecto de la instalación siguen mínimo privilegio. | Sí (el plugin no crea derechos propios; usa `entity`) |
-| Los formularios propios validan el token CSRF. | Pendiente (ver PLG-STRIDE-007) |
+| Los formularios propios están protegidos contra CSRF. | Sí (validación del core por headers del navegador, ver PLG-STRIDE-007) |
 | No quedan funciones de depuración o bypass de autenticación en la versión publicada. | Sí |
 | Las amenazas de riesgo Medio/Alto tienen mitigación documentada, responsable y estado. | Sí |
-| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis inicial sobre 12.2.3, incluye la notificación al citar tareas, issue #41) |
+| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis inicial sobre 12.2.2, incluye la notificación al citar tareas, issue #41) |
 
 ---
 *Este documento constituye la evidencia de aplicación del procedimiento STRIDE sobre el plugin `opencitaseg` para la auditoría A.8.25. Complementa la evidencia de análisis automatizado (SonarQube + Psalm) del control A.8.29.*
