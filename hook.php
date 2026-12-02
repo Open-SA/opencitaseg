@@ -184,7 +184,8 @@ function plugin_opencitaseg_item_add(object $item)
         'items_id_target'         => $targetId,
     ]);
 
-    if ($target['item'] instanceof ITILFollowup) {
+    // Se notifica al autor de lo citado, sea seguimiento o tarea.
+    if ($target['item'] instanceof ITILFollowup || $target['item'] instanceof CommonITILTask) {
         CiteNotification::raiseForCite($item, $target['item']);
     }
 }

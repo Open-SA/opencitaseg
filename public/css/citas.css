@@ -28,9 +28,9 @@
 
 /* Transient highlight applied when navigating to a quoted follow-up. */
 .opencitaseg-highlight {
-    outline: 3px solid #0078d4;
-    outline-offset: 2px;
-    transition: outline-color 0.3s ease;
+  outline: 3px solid #0078d4;
+  outline-offset: 2px;
+  transition: outline-color 0.3s ease;
 }
 
 /*
@@ -52,4 +52,24 @@
 .opencitaseg-quote-link {
   text-decoration: none;
   color: #0078d4;
+}
+
+/*
+ * Cita de una tarea (TicketTask, ChangeTask, ProblemTask): se pinta con el
+ * color de tarea para diferenciarse de la cita de un seguimiento. Los colores
+ * van fijos y no con las variables de la paleta porque en los temas oscuros
+ * la variable de tarea es oscura y la cita no se lee; asi queda igual que la
+ * cita de seguimiento, que tambien es clara en cualquier tema. El !important
+ * pisa el estilo inline de las citas viejas.
+ *
+ * Los selectores con :has() cubren las citas guardadas antes de este cambio,
+ * que no tienen la clase modificadora pero si el link al item citado.
+ */
+.opencitaseg-quote--task,
+.opencitaseg-quote:has(a.opencitaseg-quote-link[href^="#TicketTask_"]),
+.opencitaseg-quote:has(a.opencitaseg-quote-link[href^="#ChangeTask_"]),
+.opencitaseg-quote:has(a.opencitaseg-quote-link[href^="#ProblemTask_"]) {
+  border-left-color: #dd9d27 !important;
+  background-color: #ffe8b9 !important;
+  color: #38301f !important;
 }
