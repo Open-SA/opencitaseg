@@ -1,0 +1,238 @@
+# Modelado de amenazas STRIDE — Plugin `opencitaseg`
+
+> **Evidencia aplicada del procedimiento PR-GLP-145 – Modelado de Amenazas STRIDE para Desarrollo.**
+> Estado: BORRADOR de evidencia. Pendiente: Aprobación formal del procedimiento.
+> Ubicación de registro: `security/stride/` del repositorio `opencitaseg`.
+> Fecha de análisis: 02/12/2026 · Analista: Joaquín Etchegaray · Versión del plugin analizada: 12.2.3 (GLPI 12, línea 12.2.x)
+
+---
+
+## 1. Alcance y contexto de confianza
+
+Plugin GLPI que agrega un botón **Citar** a los seguimientos y tareas del timeline de Tickets, Cambios y Problemas. Al citar, el navegador arma un bloque con el texto del ítem citado dentro de un seguimiento nuevo; en servidor, el plugin valida la referencia, fuerza la privacidad si corresponde, registra la relación en `glpi_plugin_opencitaseg_cites` y notifica por correo al autor de lo citado. La activación se configura por entidad, con herencia.
+
+Puntos clave del modelo:
+
+- **No hay endpoints anónimos.** Todo pasa por la sesión GLPI: el alta del seguimiento sigue el flujo y los derechos del core, `ajax/isactive.php` exige sesión y `front/config.form.php` exige `entity UPDATE`.
+- **El plugin no crea contenido por su cuenta.** La cita viaja dentro del contenido de un seguimiento que el usuario igual podría escribir a mano; los controles del plugin apuntan a que la cita no sirva para **ampliar** lo que el usuario puede ver o divulgar.
+- **Alcance de esta versión:** solo se citan ítems del **mismo** objeto ITIL. La línea 12.3.x (citar seguimientos y soluciones de otros objetos ITIL) queda **fuera de alcance** y requiere actualizar este modelo antes de publicarse, con foco en la verificación de visibilidad del usuario sobre el objeto origen y el riesgo de fuga a los demás participantes del objeto destino.
+
+## 2. Elementos del DFD y límites de confianza
+
+| Elemento | Tipo | Detalle |
+| --- | --- | --- |
+| Usuario GLPI (navegador) | Entidad externa | Técnico o solicitante con sesión; usa el botón Citar (`citas.js`) |
+| Administrador de entidad | Entidad externa | Usuario con derecho `entity UPDATE` |
+| Autor de lo citado (correo) | Entidad externa | Destinatario de la notificación, vía el servidor de correo de GLPI |
+| **Límite 1** | Frontera de confianza | Navegador → aplicación (POST del seguimiento, GET a `ajax/isactive.php`, POST de configuración) |
+| Hooks `pre_item_add` / `item_add` (`hook.php`) | Proceso | Validación de la referencia, privacidad forzada, alta de la cita |
+| `ajax/isactive.php` | Proceso | Estado de las citas para el objeto abierto |
+| Config por entidad (`front/config.form.php`) | Proceso | Activar citas, citas sobre tareas, privacidad por defecto, herencia |
+| `CiteNotification` | Proceso | Evento `opencitaseg_cite`, destinatario y tags `##opencitaseg.*##` |
+| **Límite 2** | Frontera de confianza | Aplicación → base de datos |
+| Base de datos GLPI | Almacén de datos | `glpi_itilfollowups`, `glpi_*tasks`, `glpi_plugin_opencitaseg_cites`, `glpi_plugin_opencitaseg_configs`, `glpi_queuednotifications` |
+| **Límite 3** | Frontera de confianza | Aplicación → servidor de correo saliente |
+
+> El diagrama gráfico correspondiente se edita en OWASP Threat Dragon (`opencitaseg-threat-model.json`) y su exportación PNG (`opencitaseg-dfd.png`) se guarda en esta misma carpeta.
+
+## 3. Anexo 1 — Matriz STRIDE aplicada a `opencitaseg`
+
+Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cada ✔ tiene ficha o justificación abajo.
+
+| Componente | S | T | R | I | D | E |
+| --- | --- | --- | --- | --- | --- | --- |
+| Botón Citar + POST del seguimiento (`citas.js`) | ✔ | ✔ | — | — | — | — |
+| Hooks `pre_item_add` / `item_add` | — | — | — | ✔ | — | ✔ |
+| Registro de citas (`glpi_plugin_opencitaseg_cites`) | — | — | ✔ | — | — | — |
+| Notificación (`CiteNotification`) | — | ✔ | — | ✔ | — | — |
+| Config por entidad (`config.form.php`) | — | ✔ | — | — | — | ✔ |
+| `ajax/isactive.php` | — | — | — | ✔ | — | — |
+
+**Justificación de categorías no aplicables (—):**
+- **Spoofing (S) fuera del contenido de la cita:** la identidad del usuario la resuelve la sesión GLPI; el autor del seguimiento y de la cita se toman del core, no del input. El único punto de suplantación es el texto visible de la cita (PLG-STRIDE-001).
+- **Repudiation (R) en hooks, notificación y configuración:** el seguimiento que cita queda en el histórico de GLPI con su autor; la configuración es un `CommonDBTM` del plugin y la notificación queda registrada en la cola del core.
+- **Denial of Service (D):** los hooks solo trabajan cuando el POST trae `_quoted_followup_id` y hacen lecturas puntuales por clave; `resolveForEntity()` recorre la jerarquía con un tope de 50 niveles y cachea el resultado por request; `ajax/isactive.php` es una consulta liviana por carga de ticket.
+- **Elevation of privilege (E) en la notificación:** el destinatario sale del ítem citado, que ya fue validado (PLG-STRIDE-003); no hay forma de elegirlo desde el input.
+
+## 4. Anexo 3 — Fichas de amenaza
+
+### PLG-STRIDE-001
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-001 |
+| Componente afectado | `citas.js` + flujo POST del seguimiento (bloque de la cita) |
+| Categoría STRIDE | S (Spoofing) |
+| Descripción de la amenaza | El texto citado y la etiqueta "Citando a ‹autor›" se construyen en el navegador (`citas.js`) y viajan como parte del contenido del seguimiento. Un usuario puede editar el bloque o enviar el POST a mano y atribuirle a otra persona un texto que no escribió. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo** |
+| Mitigación | Riesgo aceptado: el registro en `glpi_plugin_opencitaseg_cites` apunta al ítem real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (`pre_item_add`) a partir del ítem citado, descartando el HTML enviado por el cliente. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Aceptado (mejora propuesta) |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-002
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-002 |
+| Componente afectado | `plugin_opencitaseg_pre_item_add()` (hook.php) |
+| Categoría STRIDE | I (Information disclosure) |
+| Descripción de la amenaza | Citar un seguimiento o una tarea privados en un seguimiento público expondría su contenido a usuarios sin derecho a ver ítems privados (por ejemplo, solicitantes). |
+| Probabilidad | Media |
+| Impacto | Alto |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | `plugin_opencitaseg_pre_item_add()` fuerza `is_private = 1` en servidor cuando el ítem citado es privado. El checkbox que marca `citas.js` es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano. Verificado en GLPI 12.0.2 (ticket de prueba 2, cita de tarea privada → seguimiento privado y sin notificación). |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-003
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-003 |
+| Componente afectado | `plugin_opencitaseg_item_add()` (hook.php) / `Cite::loadQuotable()` |
+| Categoría STRIDE | E (Elevación de privilegios) |
+| Descripción de la amenaza | Un usuario puede alterar `_quoted_followup_id` / `_quoted_itemtype` para apuntar a un ítem de otro ticket, de otro tipo o sobre el que no tiene derechos, buscando registrar la cita o disparar la notificación. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | `Cite::loadQuotable()` acepta solo `ITILFollowup`, `TicketTask`, `ChangeTask` y `ProblemTask` y castea el id a entero. `item_add` exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (`canViewItem()`) y que la configuración de la entidad lo admita (`isActiveForItem()` / `acceptsQuote()`). Si algo falla, no se registra la cita ni se notifica. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-004
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-004 |
+| Componente afectado | `CiteNotification` (evento `opencitaseg_cite`) |
+| Categoría STRIDE | I (Information disclosure) |
+| Descripción de la amenaza | El evento `opencitaseg_cite` envía un correo al autor del seguimiento o la tarea citados. El correo podría revelar contenido a alguien que ya no debería verlo, o contenido privado. |
+| Probabilidad | Baja |
+| Impacto | Bajo |
+| Riesgo resultante | **Bajo** |
+| Mitigación | La plantilla solo incluye quién citó, la fecha, el título y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). `addToRecipientsList()` descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. La autocita no se notifica. Riesgo residual aceptado: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su título. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-005
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-005 |
+| Componente afectado | `CiteNotification::raiseForCite()` — tag `##opencitaseg.citedby##` |
+| Categoría STRIDE | T (Tampering) |
+| Descripción de la amenaza | `##opencitaseg.citedby##` toma el nombre del usuario que cita, que es dato de entrada (LDAP o alta manual). El reemplazo de tags de `NotificationTemplate` no escapa, por lo que un nombre con HTML podría inyectarse en el correo. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | `CiteNotification::raiseForCite()` escapa el nombre con `htmlspecialchars()` antes de levantar el evento. `##opencitaseg.quoteditem##` sale del catálogo gettext del plugin (texto propio, no dato de usuario) y `##opencitaseg.citedate##` de `Html::convDateTime()`. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-006
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-006 |
+| Componente afectado | `citas.js` — armado de la cita en el editor |
+| Categoría STRIDE | T (Tampering) |
+| Descripción de la amenaza | `citas.js` copia el HTML del ítem citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o un nombre malicioso podría terminar ejecutando script al mostrarse la cita. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con `escaparHtml()`; el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-007
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-007 |
+| Componente afectado | `front/config.form.php` / `templates/config.html.twig` |
+| Categoría STRIDE | T (Tampering) |
+| Descripción de la amenaza | `front/config.form.php` modifica la configuración de la entidad por POST. La plantilla `config.html.twig` no incluye explícitamente el campo `_glpi_csrf_token`; si el core no lo agrega ni lo exige, un sitio externo podría forzar a un administrador logueado a cambiar la configuración. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Medio (a verificar)** |
+| Mitigación | Pendiente de verificación: confirmar en GLPI 12 que un POST a `config.form.php` sin token es rechazado. Si no lo es, agregar `<input type="hidden" name="_glpi_csrf_token" value="{{ csrf_token() }}">` en la plantilla, con trazabilidad issue → commit → tag. |
+| Responsable | Joaquín Etchegaray |
+| Estado | Pendiente de verificación |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-008
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-008 |
+| Componente afectado | `front/config.form.php` / `Config::saveForEntity()` |
+| Categoría STRIDE | E (Elevación de privilegios) |
+| Descripción de la amenaza | Un usuario podría intentar cambiar la configuración de citas de una entidad sobre la que no tiene derechos manipulando `entities_id`. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | `config.form.php` exige `Session::checkRight('entity', UPDATE)` y `Session::haveAccessToEntity()` sobre el `entities_id` recibido, que se castea a entero. `saveForEntity()` solo persiste los cuatro campos conocidos, casteados a entero, e ignora el resto del POST. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-009
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-009 |
+| Componente afectado | `ajax/isactive.php` / `Config::resolveForItem()` |
+| Categoría STRIDE | I (Information disclosure) |
+| Descripción de la amenaza | `ajax/isactive.php` responde si las citas están activas para un `itemtype` / `items_id` arbitrario; podría usarse para enumerar objetos ITIL o inferir su configuración. |
+| Probabilidad | Baja |
+| Impacto | Bajo |
+| Riesgo resultante | **Bajo (mitigado)** |
+| Mitigación | Requiere sesión (`Session::checkLoginUser()`), acepta solo `Ticket`, `Change` y `Problem` con id entero positivo, y `Config::resolveForItem()` devuelve `null` si el usuario no puede leer el objeto (`can(READ)`). La respuesta son tres booleanos sin datos del objeto. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Mitigado |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+### PLG-STRIDE-010
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-010 |
+| Componente afectado | Tabla `glpi_plugin_opencitaseg_cites` |
+| Categoría STRIDE | R (Repudiation) |
+| Descripción de la amenaza | La tabla `glpi_plugin_opencitaseg_cites` no tiene histórico propio y el plugin no registra un hook de purga: si se purga el seguimiento que cita o el citado, la fila queda huérfana. |
+| Probabilidad | Media |
+| Impacto | Bajo |
+| Riesgo resultante | **Bajo** |
+| Mitigación | Riesgo aceptado: la autoría y la fecha quedan en el histórico del seguimiento (core) y las filas huérfanas no exponen contenido. Mejora propuesta: registrar `item_purge` sobre `ITILFollowup` y las tareas para borrar las filas relacionadas. |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Aceptado (mejora propuesta) |
+| Fecha de identificación / revisión | 02/12/2026 |
+
+## 5. Anexo 2 — Checklist de auditoría (para `opencitaseg`)
+
+| Verificación | Cumple (Sí/No/N-A) |
+| --- | --- |
+| Existe un DFD actualizado del plugin, con límites de confianza marcados. | Sí |
+| Se recorrió cada componente del DFD contra las 6 categorías STRIDE (ficha o "no aplica" justificado). | Sí |
+| Todo endpoint revalida autenticación y derechos en servidor, no solo en la interfaz. | Sí (sesión GLPI; `can(READ)` en `isactive.php`; `entity UPDATE` + `haveAccessToEntity()` en la configuración; privacidad forzada en `pre_item_add`) |
+| Toda consulta SQL propia usa la capa parametrizada de GLPI (`$DB`), sin concatenación de entrada de usuario. | Sí (`CommonDBTM::find()` / `getFromDBByCrit()`; las sentencias DDL del install no usan input) |
+| Toda acción de escritura relevante queda registrada en el histórico (Log) de GLPI. | Sí para el seguimiento (core); la tabla de citas no tiene histórico propio (ver PLG-STRIDE-010) |
+| Toda vista que muestre datos de un ítem valida `canView()`/entidad sobre ese ítem. | Sí (`canViewItem()` sobre el citado; `can(READ)` sobre el objeto ITIL) |
+| Las plantillas de notificación se revisaron para evitar fuga de datos. | Sí (sin contenido de la cita; nombre escapado; fail-closed con privados, ver PLG-STRIDE-004/005) |
+| Los hooks de alto tráfico fueron revisados por impacto de rendimiento/DoS. | Sí |
+| Los derechos por defecto de la instalación siguen mínimo privilegio. | Sí (el plugin no crea derechos propios; usa `entity`) |
+| Los formularios propios validan el token CSRF. | Pendiente (ver PLG-STRIDE-007) |
+| No quedan funciones de depuración o bypass de autenticación en la versión publicada. | Sí |
+| Las amenazas de riesgo Medio/Alto tienen mitigación documentada, responsable y estado. | Sí |
+| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis inicial sobre 12.2.3, incluye la notificación al citar tareas, issue #41) |
+
+---
+*Este documento constituye la evidencia de aplicación del procedimiento STRIDE sobre el plugin `opencitaseg` para la auditoría A.8.25. Complementa la evidencia de análisis automatizado (SonarQube + Psalm) del control A.8.29.*
