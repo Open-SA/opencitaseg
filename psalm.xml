@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<psalm
+    errorLevel="4"
+    resolveFromConfigFile="true"
+    findUnusedCode="false"
+    findUnusedBaselineEntry="false"
+    allFunctionsGlobal="true"
+    allConstantsGlobal="true"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="https://getpsalm.org/schema/config"
+    xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+    <projectFiles>
+        <directory name="src" />
+        <directory name="ajax" />
+        <directory name="front" />
+        <file name="hook.php" />
+        <file name="setup.php" />
+        <ignoreFiles>
+            <directory name="vendor" />
+        </ignoreFiles>
+    </projectFiles>
+
+    <!-- Tipos reales del core: solo resuelve con el plugin dentro de un GLPI
+         (local en ~/glpi12/plugins, en CI copiado a /var/www/glpi/plugins). -->
+    <extraFiles>
+        <directory name="../../src" />
+        <directory name="../../inc" />
+    </extraFiles>
+
+    <stubs>
+        <file name="../../stubs/db_config_classes.php" />
+        <file name="../../stubs/glpi_constants.php" />
+        <file name="../../stubs/plugins_migrations_classes.php" />
+    </stubs>
+
+    <issueHandlers>
+        <UndefinedClass errorLevel="suppress" />
+        <UndefinedDocblockClass errorLevel="suppress" />
+        <MissingOverrideAttribute errorLevel="suppress" />
+    </issueHandlers>
+</psalm>

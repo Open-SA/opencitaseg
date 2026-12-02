@@ -10,7 +10,8 @@
     "glpi-project/phpstan-glpi": "^1.3",
     "glpi-project/tools": "^0.8",
     "phpstan/phpstan": "^2.2",
-    "squizlabs/php_codesniffer": "^4.0"
+    "squizlabs/php_codesniffer": "^4.0",
+    "vimeo/psalm": "^6"
   },
   "config": {
     "optimize-autoloader": true,
