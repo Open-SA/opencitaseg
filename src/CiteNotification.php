@@ -32,6 +32,7 @@ namespace GlpiPlugin\Opencitaseg;
 
 use Change;
 use CommonDBTM;
+use CommonITILTask;
 use Html;
 use ITILFollowup;
 use Notification;
@@ -46,6 +47,9 @@ use User;
 
 /**
  * Notificación "te citaron en un seguimiento".
+ *
+ * Avisa al autor de lo citado, sea un seguimiento o una tarea (TicketTask,
+ * ChangeTask, ProblemTask). Lo que cita siempre es un seguimiento nuevo.
  *
  * Modelo: el evento se levanta sobre el objeto ITIL padre (Ticket / Change /
  * Problem), no sobre el ITILFollowup, porque GLPI resuelve la clase de target
@@ -119,7 +123,7 @@ final class CiteNotification
      */
     public static function addEvents(NotificationTarget $target): void
     {
-        $target->events[self::EVENT] = __('Follow-up quoted', 'opencitaseg');
+        $target->events[self::EVENT] = __('Quoted in a follow-up', 'opencitaseg');
     }
 
     /**
@@ -141,7 +145,7 @@ final class CiteNotification
 
         $target->addTarget(
             self::CITED_FOLLOWUP_AUTHOR,
-            __('Author of the quoted follow-up', 'opencitaseg'),
+            __('Author of the quoted follow-up or task', 'opencitaseg'),
             Notification::USER_TYPE,
         );
     }
@@ -206,6 +210,13 @@ final class CiteNotification
 
         $target->data['##opencitaseg.citedby##']   = $context['citedby'] ?? '';
         $target->data['##opencitaseg.citedate##']  = $context['citedate'] ?? '';
+
+        // Se traduce acá y no al levantar el evento: GLPI arma la plantilla
+        // con el idioma de cada destinatario, y en ese momento __() ya
+        // responde en ese idioma.
+        $target->data['##opencitaseg.quoteditem##'] = ($context['quoteditem'] ?? '') === 'task'
+            ? __('one of your tasks', 'opencitaseg')
+            : __('one of your follow-ups', 'opencitaseg');
     }
 
     /**
@@ -226,6 +237,13 @@ final class CiteNotification
             'value'  => true,
             'events' => \NotificationTarget::TAG_FOR_ALL_EVENTS,
         ]);
+
+        $target->addTagToList([
+            'tag'    => 'opencitaseg.quoteditem',
+            'label'  => __('Quoted item', 'opencitaseg'),
+            'value'  => true,
+            'events' => \NotificationTarget::TAG_FOR_ALL_EVENTS,
+        ]);
     }
 
     // ---------------------------------------------------------------------
@@ -233,12 +251,12 @@ final class CiteNotification
     // ---------------------------------------------------------------------
 
     /**
-     * Levanta el evento para el autor del seguimiento citado.
+     * Levanta el evento para el autor de lo citado.
      *
-     * @param ITILFollowup $source Seguimiento nuevo (el que cita)
-     * @param ITILFollowup $quoted Seguimiento citado
+     * @param ITILFollowup                 $source Seguimiento nuevo (el que cita)
+     * @param ITILFollowup|CommonITILTask  $quoted Seguimiento o tarea citada
      */
-    public static function raiseForCite(ITILFollowup $source, ITILFollowup $quoted): void
+    public static function raiseForCite(ITILFollowup $source, ITILFollowup|CommonITILTask $quoted): void
     {
         // Fail-closed: no notificamos desde un seguimiento privado porque no
         // podemos evaluar el derecho SEEPRIVATE en nombre del destinatario.
@@ -248,7 +266,8 @@ final class CiteNotification
 
         $recipientId = (int) ($quoted->fields['users_id'] ?? 0);
         if ($recipientId <= 0) {
-            // Seguimiento sin autor (p. ej. creado por el colector de correo).
+            // Seguimiento o tarea sin autor (p. ej. creado por el colector de
+            // correo o por una regla).
             return;
         }
 
@@ -289,8 +308,9 @@ final class CiteNotification
                 'followup_id'  => (int) $source->fields['id'],
                 'is_private'   => (int) ($source->fields['is_private'] ?? 0),
                 '_opencitaseg' => [
-                    'citedby'  => $authorName,
-                    'citedate' => Html::convDateTime($source->fields['date'] ?? null),
+                    'citedby'    => $authorName,
+                    'citedate'   => Html::convDateTime($source->fields['date'] ?? null),
+                    'quoteditem' => $quoted instanceof CommonITILTask ? 'task' : 'followup',
                 ],
             ],
             $source,
@@ -336,6 +356,8 @@ final class CiteNotification
         // Idempotente: en una reinstalación no duplicamos la configuración
         // (y respetamos los cambios que el administrador haya hecho).
         if (count($notification->find(['itemtype' => $itemtype, 'event' => self::EVENT])) > 0) {
+            self::upgradeTemplateTexts($itemtype);
+
             return true;
         }
 
@@ -405,6 +427,53 @@ final class CiteNotification
     }
 
     /**
+     * Pasa las plantillas instaladas por versiones anteriores al texto actual,
+     * que nombra lo citado con ##opencitaseg.quoteditem## en vez de decir
+     * siempre "seguimiento".
+     *
+     * Solo toca los campos que siguen idénticos al texto original del plugin:
+     * si el administrador editó la plantilla, se respeta su versión.
+     */
+    private static function upgradeTemplateTexts(string $itemtype): void
+    {
+        $template = new NotificationTemplate();
+        $rows     = $template->find([
+            'itemtype' => $itemtype,
+            'name'     => self::NOTIFICATION_NAME . ' (' . $itemtype . ')',
+        ]);
+
+        if ($rows === []) {
+            return;
+        }
+
+        $prefix      = strtolower($itemtype);
+        $legacy      = self::getTemplateTranslations(true);
+        $current     = self::getTemplateTranslations();
+        $translation = new NotificationTemplateTranslation();
+
+        foreach ($rows as $row) {
+            foreach ($translation->find(['notificationtemplates_id' => $row['id']]) as $existing) {
+                $language = (string) $existing['language'];
+                if (! isset($legacy[$language], $current[$language])) {
+                    continue;
+                }
+
+                $input = ['id' => $existing['id']];
+                foreach (['content_text', 'content_html'] as $field) {
+                    $original = str_replace('%TYPE%', $prefix, $legacy[$language][$field]);
+                    if ((string) $existing[$field] === $original) {
+                        $input[$field] = str_replace('%TYPE%', $prefix, $current[$language][$field]);
+                    }
+                }
+
+                if (count($input) > 1) {
+                    $translation->update($input);
+                }
+            }
+        }
+    }
+
+    /**
      * Traducciones de la plantilla.
      *
      * Las plantillas viven en la base, no en gettext: si usáramos __() acá,
@@ -415,67 +484,40 @@ final class CiteNotification
      * La clave '' es la traducción por defecto que GLPI usa como fallback
      * (NotificationTemplate::getByLanguage busca `language IN (<lang>, '')`).
      *
+     * Con $legacy = true devuelve el texto que instalaban las versiones
+     * anteriores (siempre "seguimiento"), que upgradeTemplateTexts() usa para
+     * reconocer las plantillas sin editar. No modificar esos textos.
+     *
      * @return array<string, array{subject: string, content_text: string, content_html: string}>
      */
-    private static function getTemplateTranslations(): array
+    private static function getTemplateTranslations(bool $legacy = false): array
     {
-        $translations = [
-            '' => [
-                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
-                'content_text' => "##opencitaseg.citedby## quoted one of your follow-ups"
-                    . " (##opencitaseg.citedate##).\n\n"
-                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
-                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
-                'content_html' => '<p>##opencitaseg.citedby## quoted one of your follow-ups'
-                    . " (##opencitaseg.citedate##).</p>\n"
-                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
-                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
-            ],
-            'es_AR' => [
-                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
-                'content_text' => "##opencitaseg.citedby## citó uno de tus seguimientos"
-                    . " (##opencitaseg.citedate##).\n\n"
-                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
-                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
-                'content_html' => '<p>##opencitaseg.citedby## citó uno de tus seguimientos'
-                    . " (##opencitaseg.citedate##).</p>\n"
-                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
-                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
-            ],
-            'fr_FR' => [
-                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
-                'content_text' => "##opencitaseg.citedby## a cité l'un de vos suivis"
-                    . " (##opencitaseg.citedate##).\n\n"
-                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
-                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
-                'content_html' => "<p>##opencitaseg.citedby## a cité l'un de vos suivis"
-                    . " (##opencitaseg.citedate##).</p>\n"
-                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
-                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
-            ],
-            'pt_BR' => [
-                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
-                'content_text' => "##opencitaseg.citedby## citou um dos seus acompanhamentos"
-                    . " (##opencitaseg.citedate##).\n\n"
-                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
-                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
-                'content_html' => '<p>##opencitaseg.citedby## citou um dos seus acompanhamentos'
-                    . " (##opencitaseg.citedate##).</p>\n"
-                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
-                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
-            ],
-            'ja_JP' => [
-                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
-                'content_text' => "##opencitaseg.citedby## があなたの回答を引用しました"
-                    . " (##opencitaseg.citedate##).\n\n"
-                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
-                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
-                'content_html' => '<p>##opencitaseg.citedby## があなたの回答を引用しました'
-                    . " (##opencitaseg.citedate##).</p>\n"
-                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
-                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
-            ],
+        // Idioma => [oración con %s en el lugar de lo citado, texto anterior].
+        $sentences = [
+            ''      => ['quoted %s', 'one of your follow-ups'],
+            'es_AR' => ['citó %s', 'uno de tus seguimientos'],
+            'fr_FR' => ['a cité %s', "l'un de vos suivis"],
+            'pt_BR' => ['citou %s', 'um dos seus acompanhamentos'],
+            'ja_JP' => ['が%sを引用しました', 'あなたの回答'],
         ];
+
+        $translations = [];
+        foreach ($sentences as $language => [$pattern, $legacyItem]) {
+            $sentence = '##opencitaseg.citedby## '
+                . sprintf($pattern, $legacy ? $legacyItem : '##opencitaseg.quoteditem##');
+
+            $translations[$language] = [
+                'subject'      => '##%TYPE%.action## : ##%TYPE%.title##',
+                'content_text' => $sentence
+                    . " (##opencitaseg.citedate##).\n\n"
+                    . "##lang.%TYPE%.title## : ##%TYPE%.title##\n"
+                    . "##lang.%TYPE%.url## : ##%TYPE%.url##\n",
+                'content_html' => '<p>' . $sentence
+                    . " (##opencitaseg.citedate##).</p>\n"
+                    . "<p>##lang.%TYPE%.title## : ##%TYPE%.title##</p>\n"
+                    . '<p><a href="##%TYPE%.url##">##%TYPE%.url##</a></p>',
+            ];
+        }
 
         // es_ES y en_GB comparten texto con es_AR / la traducción por defecto.
         $translations['es_ES'] = $translations['es_AR'];

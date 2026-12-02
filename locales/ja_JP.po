@@ -85,3 +85,18 @@ msgstr "タスクでの引用は継承により有効です。"
 
 msgid "Quotes on tasks are disabled through inheritance."
 msgstr "タスクでの引用は継承により無効です。"
+
+msgid "Quoted in a follow-up"
+msgstr "フォローアップで引用されました"
+
+msgid "Author of the quoted follow-up or task"
+msgstr "引用されたフォローアップまたはタスクの作成者"
+
+msgid "Quoted item"
+msgstr "引用された項目"
+
+msgid "one of your follow-ups"
+msgstr "あなたの回答"
+
+msgid "one of your tasks"
+msgstr "あなたのタスク"
