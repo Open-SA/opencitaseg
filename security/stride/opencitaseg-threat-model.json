@@ -684,8 +684,8 @@
                 "text": "Config por entidad\n(config.form.php)"
               },
               "body": {
-                "stroke": "red",
-                "strokeWidth": 2.5,
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
                 "strokeDasharray": null
               }
             },
@@ -785,16 +785,16 @@
               "handlesGoodsOrServices": false,
               "isWebApplication": true,
               "privilegeLevel": "entity UPDATE",
-              "hasOpenThreats": true,
+              "hasOpenThreats": false,
               "threats": [
                 {
                   "id": "oc-threat-007",
                   "title": "PLG-STRIDE-007: CSRF en la configuracion por entidad",
                   "type": "Tampering",
-                  "status": "Open",
-                  "severity": "Medium",
-                  "description": "front/config.form.php modifica la configuracion de la entidad por POST. La plantilla config.html.twig no incluye explicitamente el campo _glpi_csrf_token; si el core no lo agrega ni lo exige, un sitio externo podria forzar a un administrador logueado a cambiar la configuracion.",
-                  "mitigation": "Pendiente de verificacion: confirmar en GLPI 12 que un POST a config.form.php sin token es rechazado. Si no lo es, agregar <input type=\"hidden\" name=\"_glpi_csrf_token\" value=\"{{ csrf_token() }}\"> en la plantilla, con trazabilidad issue -> commit -> tag.",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "front/config.form.php modifica la configuracion de la entidad por POST. Un sitio externo podria intentar forzar a un administrador logueado a enviarlo (CSRF).",
+                  "mitigation": "GLPI 12 valida CSRF en el core por headers del navegador (Origin / Sec-Fetch-Site) y deprecó el token. Verificado en 12.0.2: POST cross-site rechazado, same-origin aceptado. Issue #43.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 7,
