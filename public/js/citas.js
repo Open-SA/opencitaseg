@@ -485,13 +485,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const etiquetaCita = t("Quoting %s").replace("%s", autorCita);
       const estilo = estiloCita(itemtypeCitado);
-      const htmlCita =
-        `<blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote${estilo.clase}" style="border-left: 3px solid ${estilo.borde}; padding-left: 10px; margin-left: 0; color: ${estilo.texto}; background-color: ${estilo.fondo}; padding: 10px; border-radius: 4px; user-select: none;">` +
-        '<p style="margin: 0 0 6px;"><strong>' +
-        `<a href="#${itemtypeCitado}_${idSeguimiento}" class="opencitaseg-quote-link" style="text-decoration: none; color: #0078d4;">${escaparHtml(etiquetaCita)}</a>:` +
-        "</strong></p>" +
-        textoCitado.trim() +
-        "</blockquote>";
+      const htmlCita = `
+                    <blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote${estilo.clase}" style="border-left: 3px solid ${estilo.borde}; padding-left: 10px; margin-left: 0; color: ${estilo.texto}; background-color: ${estilo.fondo}; padding: 10px; border-radius: 4px; user-select: none;">
+                        <strong><a href="#${itemtypeCitado}_${idSeguimiento}" class="opencitaseg-quote-link" style="text-decoration: none; color: #0078d4;">
+                            <i class="ti ti-link"></i> ${etiquetaCita}
+                        </a>:</strong><br>
+                        ${textoCitado}
+                    </blockquote>
+                    <p>&nbsp;</p>
+                `;
 
       const textarea = formularioRespuesta.querySelector(
         'textarea[name="content"]',
