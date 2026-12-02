@@ -19,6 +19,7 @@ window.OPENCITASEG_I18N = {
   "Quotes on tasks are enabled through inheritance.": "Quotes on tasks are enabled through inheritance.",
   "Quotes private by default": "Quotes private by default",
   "Quoting %s": "Quoting %s",
+  "Quoting an automatic task": "Quoting an automatic task",
   "The quoted item is private, so this reply will be private too": "The quoted item is private, so this reply will be private too",
   "Unknown user": "Unknown user",
   "User": "User",

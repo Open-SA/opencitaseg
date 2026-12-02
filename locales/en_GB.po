@@ -85,3 +85,7 @@ msgstr "Quotes on tasks are enabled through inheritance."
 
 msgid "Quotes on tasks are disabled through inheritance."
 msgstr "Quotes on tasks are disabled through inheritance."
+
+#: public/js/citas.js
+msgid "Quoting an automatic task"
+msgstr "Quoting an automatic task"
