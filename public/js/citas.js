@@ -40,6 +40,24 @@ document.addEventListener("DOMContentLoaded", function () {
     (tipo) => `.timeline-item[data-itemtype="${tipo}"]`,
   ).join(", ");
 
+  // Colores del bloque de cita segun lo citado. Van inline para que se vean
+  // en mails y PDF, donde citas.css no se carga; en el timeline los pisa la
+  // clase modificadora con los colores de la paleta activa de GLPI.
+  const ESTILO_CITA_SEGUIMIENTO = {
+    clase: "",
+    borde: "#0078d4",
+    fondo: "#f8f9fa",
+    texto: "#555",
+  };
+  const ESTILO_CITA_TAREA = {
+    clase: " opencitaseg-quote--task",
+    borde: "#dd9d27",
+    fondo: "#ffe8b9",
+    texto: "#38301f",
+  };
+  const estiloCita = (itemtype) =>
+    itemtype.endsWith("Task") ? ESTILO_CITA_TAREA : ESTILO_CITA_SEGUIMIENTO;
+
   let citasHabilitadas = null;
   let citaPrivadaPorDefecto = false;
 
@@ -489,8 +507,9 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       const etiquetaCita = t("Quoting %s").replace("%s", autorCita);
+      const estilo = estiloCita(itemtypeCitado);
       const htmlCita =
-        '<blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote" style="border-left: 3px solid #0078d4; padding-left: 10px; margin-left: 0; color: #555; background-color: #f8f9fa; padding: 10px; border-radius: 4px; user-select: none;">' +
+        `<blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote${estilo.clase}" style="border-left: 3px solid ${estilo.borde}; padding-left: 10px; margin-left: 0; color: ${estilo.texto}; background-color: ${estilo.fondo}; padding: 10px; border-radius: 4px; user-select: none;">` +
         '<p style="margin: 0 0 6px;"><strong>' +
         `<a href="#${itemtypeCitado}_${idSeguimiento}" class="opencitaseg-quote-link" style="text-decoration: none; color: #0078d4;">${escaparHtml(etiquetaCita)}</a>:` +
         "</strong></p>" +
