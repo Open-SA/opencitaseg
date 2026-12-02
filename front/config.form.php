@@ -9,7 +9,7 @@ if (isset($_POST['update'])) {
 
     if ($entities_id >= 0 && Session::haveAccessToEntity($entities_id)) {
         Config::saveForEntity($entities_id, $_POST);
-        Session::addMessageAfterRedirect(__('Item successfully updated'), false, INFO);
+        Session::addMessageAfterRedirect(__s('Item successfully updated'), false, INFO);
     }
 }
 
