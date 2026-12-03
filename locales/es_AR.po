@@ -100,3 +100,7 @@ msgstr "uno de tus seguimientos"
 
 msgid "one of your tasks"
 msgstr "una de tus tareas"
+
+#: public/js/citas.js
+msgid "Quoting an automatic task"
+msgstr "Citando una tarea automática"
