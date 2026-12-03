@@ -30,7 +30,7 @@
 
 use GlpiPlugin\Opencitaseg\CiteNotification;
 
-define('PLUGIN_OPENCITASEG_VERSION', '12.2.2');
+define('PLUGIN_OPENCITASEG_VERSION', '12.2.3');
 
 define("PLUGIN_OPENCITASEG_MIN_GLPI_VERSION", "12.0.0");
 
@@ -128,17 +128,8 @@ function plugin_opencitaseg_check_prerequisites(): bool
 /**
  * Check configuration process
  * OPTIONAL
- *
- * @param bool $verbose Whether to display message on failure. Defaults to false.
  */
-function plugin_opencitaseg_check_config(bool $verbose = false): bool
+function plugin_opencitaseg_check_config(): bool
 {
-    // Your configuration check
     return true;
-
-    // Example:
-    // if ($verbose) {
-    //    echo __('Installed / not configured', 'opencitaseg');
-    // }
-    // return false;
 }
