@@ -90,7 +90,7 @@ class Cite extends CommonDBTM
         }
 
         $body = $doc->getElementsByTagName('body')->item(0);
-        if ($body === null) {
+        if (! $body instanceof \DOMElement) {
             return false;
         }
 
