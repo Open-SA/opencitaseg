@@ -27,7 +27,7 @@
  */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const t = (msgid) => (window.OPENCITASEG_I18N || {})[msgid] || msgid;
+  const t = (msgid) => window.OPENCITASEG_I18N?.[msgid] || msgid;
 
   const TIPOS_CITABLES = [
     "ITILFollowup",
@@ -161,9 +161,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // cada cita descartada deja una linea en blanco acumulada.
         const siguiente = cita.nextElementSibling;
         if (
-          siguiente &&
-          siguiente.tagName === "P" &&
-          siguiente.textContent.replace(/\u00a0/g, "").trim() === "" &&
+          siguiente?.tagName === "P" &&
+          siguiente.textContent.replaceAll("\u00a0", "").trim() === "" &&
           !siguiente.querySelector("img")
         ) {
           siguiente.remove();
@@ -184,7 +183,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const vacio =
         primero.tagName === "P" &&
-        primero.textContent.replace(/\u00a0/g, "").trim() === "" &&
+        primero.textContent.replaceAll("\u00a0", "").trim() === "" &&
         !primero.querySelector("img");
 
       if (!vacio) break;
@@ -196,7 +195,7 @@ document.addEventListener("DOMContentLoaded", function () {
   function esParrafoVacio(nodo) {
     return (
       nodo.tagName === "P" &&
-      nodo.textContent.replace(/\u00a0/g, "").trim() === "" &&
+      nodo.textContent.replaceAll("\u00a0", "").trim() === "" &&
       !nodo.querySelector("img")
     );
   }
@@ -230,8 +229,8 @@ document.addEventListener("DOMContentLoaded", function () {
     citables.forEach((item) => {
       if (item.querySelector(".btn-citar-seguimiento")) return;
 
-      const idItem = item.getAttribute("data-items-id");
-      const itemtype = item.getAttribute("data-itemtype");
+      const idItem = item.dataset.itemsId;
+      const itemtype = item.dataset.itemtype;
       if (!idItem || !itemtype) return;
 
       const esTarea = itemtype !== "ITILFollowup";
@@ -245,8 +244,8 @@ document.addEventListener("DOMContentLoaded", function () {
         boton.href = "#";
         boton.className =
           "btn btn-sm btn-ghost-secondary btn-citar-seguimiento me-2";
-        boton.setAttribute("data-id", idItem);
-        boton.setAttribute("data-itemtype", itemtype);
+        boton.dataset.id = idItem;
+        boton.dataset.itemtype = itemtype;
         boton.title =
           itemtype === "ITILFollowup"
             ? t("Quote this followup")
@@ -342,14 +341,14 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!textarea || typeof tinymce === "undefined") return;
 
     const editor = tinymce.get(textarea.id);
-    if (editor && editor.initialized) {
+    if (editor?.initialized) {
       quitarCitasDelEditor(editor);
       limpiarParrafosVaciosIniciales(editor);
     }
   }
 
   document.body.addEventListener("hidden.bs.collapse", function (e) {
-    if (e.target && e.target.id === "new-ITILFollowup-block") {
+    if (e.target?.id === "new-ITILFollowup-block") {
       descartarCitaPendiente();
     }
   });
@@ -368,7 +367,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const editor =
       typeof tinymce !== "undefined" ? tinymce.get(textareaId) : null;
 
-    if (editor && editor.initialized) {
+    if (editor?.initialized) {
       onReady(editor);
       return;
     }
@@ -419,6 +418,39 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
+  function aplicarPrivacidadPorDefecto(form, citadoEsPrivado) {
+    const debePrivado = citadoEsPrivado || citaPrivadaPorDefecto;
+
+    const checkbox = form.querySelector(
+      'input[type="checkbox"][name="is_private"]',
+    );
+
+    if (checkbox) {
+      // Se sincroniza en los dos sentidos: si la cita anterior era privada y
+      // esta no lo es, hay que desmarcar. Sin esto la respuesta se guardaba
+      // privada sin que el usuario lo pidiera.
+      if (checkbox.checked !== debePrivado) {
+        checkbox.checked = debePrivado;
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
+      if (citadoEsPrivado) {
+        checkbox.title = t(
+          "The quoted item is private, so this reply will be private too",
+        );
+      } else {
+        checkbox.removeAttribute("title");
+      }
+
+      return;
+    }
+
+    const hidden = form.querySelector(
+      'input[type="hidden"][name="is_private"]',
+    );
+    if (hidden) hidden.value = debePrivado ? "1" : "0";
+  }
+
   let citaOperacionEnCurso = false;
 
   document.body.addEventListener("click", function (e) {
@@ -457,9 +489,8 @@ document.addEventListener("DOMContentLoaded", function () {
       citaOperacionEnCurso = false;
     };
 
-    const idSeguimiento = botonCitar.getAttribute("data-id");
-    const itemtypeCitado =
-      botonCitar.getAttribute("data-itemtype") || "ITILFollowup";
+    const idSeguimiento = botonCitar.dataset.id;
+    const itemtypeCitado = botonCitar.dataset.itemtype || "ITILFollowup";
 
     const elementoCitado = document.getElementById(
       `${itemtypeCitado}_${idSeguimiento}`,
@@ -600,39 +631,6 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     } else {
       insertarCita();
-    }
-
-    function aplicarPrivacidadPorDefecto(form, citadoEsPrivado) {
-      const debePrivado = citadoEsPrivado || citaPrivadaPorDefecto;
-
-      const checkbox = form.querySelector(
-        'input[type="checkbox"][name="is_private"]',
-      );
-
-      if (checkbox) {
-        // Se sincroniza en los dos sentidos: si la cita anterior era privada y
-        // esta no lo es, hay que desmarcar. Sin esto la respuesta se guardaba
-        // privada sin que el usuario lo pidiera.
-        if (checkbox.checked !== debePrivado) {
-          checkbox.checked = debePrivado;
-          checkbox.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-
-        if (citadoEsPrivado) {
-          checkbox.title = t(
-            "The quoted item is private, so this reply will be private too",
-          );
-        } else {
-          checkbox.removeAttribute("title");
-        }
-
-        return;
-      }
-
-      const hidden = form.querySelector(
-        'input[type="hidden"][name="is_private"]',
-      );
-      if (hidden) hidden.value = debePrivado ? "1" : "0";
     }
   });
 });
