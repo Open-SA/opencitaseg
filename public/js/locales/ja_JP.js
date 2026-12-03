@@ -27,6 +27,7 @@ window.OPENCITASEG_I18N = {
   "Unknown user": "不明なユーザー",
   "User": "ユーザー",
   "User who quoted the follow-up": "回答を引用したユーザー",
+  "Write your reply below the quote": "引用の下に返信を入力してください",
   "one of your follow-ups": "あなたの回答",
   "one of your tasks": "あなたのタスク"
 };

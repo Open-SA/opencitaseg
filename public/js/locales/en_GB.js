@@ -23,5 +23,6 @@ window.OPENCITASEG_I18N = {
   "The quoted item is private, so this reply will be private too": "The quoted item is private, so this reply will be private too",
   "Unknown user": "Unknown user",
   "User": "User",
-  "User who quoted the follow-up": "User who quoted the follow-up"
+  "User who quoted the follow-up": "User who quoted the follow-up",
+  "Write your reply below the quote": "Write your reply below the quote"
 };

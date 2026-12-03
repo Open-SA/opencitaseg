@@ -27,6 +27,7 @@ window.OPENCITASEG_I18N = {
   "Unknown user": "Usuário desconhecido",
   "User": "Usuário",
   "User who quoted the follow-up": "Usuário que citou o acompanhamento",
+  "Write your reply below the quote": "Escreva sua resposta abaixo da citação",
   "one of your follow-ups": "um dos seus acompanhamentos",
   "one of your tasks": "uma das suas tarefas"
 };
