@@ -66,6 +66,42 @@ class Cite extends CommonDBTM
     }
 
     /**
+     * Si el contenido de una respuesta tiene algo propio ademas de las citas
+     * del plugin: texto o una imagen. Una respuesta que es solo la cita no
+     * aporta nada y ademas dispara la notificacion al autor citado (#48).
+     */
+    public static function hasOwnContent(string $html): bool
+    {
+        if (trim($html) === '') {
+            return false;
+        }
+
+        $doc     = new \DOMDocument();
+        $errores = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"><body>' . $html . '</body>');
+        libxml_clear_errors();
+        libxml_use_internal_errors($errores);
+
+        $citas = (new \DOMXPath($doc))->query(
+            '//blockquote[contains(concat(" ", normalize-space(@class), " "), " opencitaseg-quote ")]',
+        );
+        foreach ($citas ?: [] as $cita) {
+            $cita->parentNode?->removeChild($cita);
+        }
+
+        $body = $doc->getElementsByTagName('body')->item(0);
+        if ($body === null) {
+            return false;
+        }
+
+        if ($body->getElementsByTagName('img')->length > 0) {
+            return true;
+        }
+
+        return trim(str_replace("\u{00A0}", ' ', $body->textContent)) !== '';
+    }
+
+    /**
      * Carga un objeto citable y devuelve, normalizados, los datos que el resto
      * del plugin necesita.
      *
