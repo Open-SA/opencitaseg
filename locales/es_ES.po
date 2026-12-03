@@ -101,3 +101,7 @@ msgstr "una de tus tareas"
 #: public/js/citas.js
 msgid "Quoting an automatic task"
 msgstr "Citando una tarea automática"
+
+#: hook.php public/js/citas.js
+msgid "Write your reply below the quote"
+msgstr "Escribe tu respuesta debajo de la cita"

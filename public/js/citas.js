@@ -216,6 +216,28 @@ document.addEventListener("DOMContentLoaded", function () {
     return t("Quoting %s").replace("%s", () => t("User"));
   }
 
+  // #48: lo que el usuario escribio en el editor, sin contar los bloques de
+  // cita del plugin. Una respuesta que es solo la cita no aporta nada.
+  function tieneContenidoPropio(cuerpo) {
+    const copia = cuerpo.cloneNode(true);
+    copia
+      .querySelectorAll("blockquote.opencitaseg-quote")
+      .forEach((cita) => cita.remove());
+
+    if (copia.querySelector("img")) return true;
+
+    return copia.textContent.replaceAll("\u00a0", "").trim() !== "";
+  }
+
+  function avisarSinContenidoPropio() {
+    const mensaje = t("Write your reply below the quote");
+    if (typeof glpi_toast_warning === "function") {
+      glpi_toast_warning(mensaje);
+    } else {
+      alert(mensaje);
+    }
+  }
+
   function escaparHtml(texto) {
     const div = document.createElement("div");
     div.textContent = texto;
@@ -353,6 +375,34 @@ document.addEventListener("DOMContentLoaded", function () {
       descartarCitaPendiente();
     }
   });
+
+  // #48: si la respuesta es solo la cita, se frena el envio y se avisa. El
+  // servidor la rechaza igual (plugin_opencitaseg_pre_item_add); esto es para
+  // que el usuario no pierda lo que tiene en el editor con el ida y vuelta.
+  // Va en captura para correr antes que los handlers de submit de GLPI.
+  document.addEventListener(
+    "submit",
+    function (e) {
+      const form = e.target;
+      if (!form.closest?.("#new-ITILFollowup-block")) return;
+      if (!form.querySelector('input[name="_quoted_followup_id"]')) return;
+
+      const textarea = form.querySelector('textarea[name="content"]');
+      const editor =
+        textarea && typeof tinymce !== "undefined"
+          ? tinymce.get(textarea.id)
+          : null;
+      if (!editor?.initialized) return;
+
+      if (tieneContenidoPropio(editor.getBody())) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      avisarSinContenidoPropio();
+      editor.focus();
+    },
+    true,
+  );
 
   // Polls until the given TinyMCE editor has finished its async init, then
   // calls onReady(editor). Calling editor.focus()/execCommand() before this

@@ -89,3 +89,7 @@ msgstr "Quotes on tasks are disabled through inheritance."
 #: public/js/citas.js
 msgid "Quoting an automatic task"
 msgstr "Quoting an automatic task"
+
+#: hook.php public/js/citas.js
+msgid "Write your reply below the quote"
+msgstr "Write your reply below the quote"
