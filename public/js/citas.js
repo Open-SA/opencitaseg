@@ -201,6 +201,43 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
+  // Etiqueta del bloque de cita. Las tareas que crean las acciones automaticas
+  // (cron_RecurrentItems, tickets recurrentes) no tienen autor: con "Citando a
+  // Usuario" parecia que la habia escrito alguien (#29). No se usa el tecnico
+  // asignado porque tampoco es el autor.
+  //
+  // El reemplazo va con funcion para que un nombre con "$&" o "$1" no se
+  // interprete como patron de String.replace().
+  function etiquetaDeCita(itemtype, autor) {
+    if (autor) return t("Quoting %s").replace("%s", () => autor);
+
+    if (itemtype.endsWith("Task")) return t("Quoting an automatic task");
+
+    return t("Quoting %s").replace("%s", () => t("User"));
+  }
+
+  // #48: lo que el usuario escribio en el editor, sin contar los bloques de
+  // cita del plugin. Una respuesta que es solo la cita no aporta nada.
+  function tieneContenidoPropio(cuerpo) {
+    const copia = cuerpo.cloneNode(true);
+    copia
+      .querySelectorAll("blockquote.opencitaseg-quote")
+      .forEach((cita) => cita.remove());
+
+    if (copia.querySelector("img")) return true;
+
+    return copia.textContent.replaceAll("\u00a0", "").trim() !== "";
+  }
+
+  function avisarSinContenidoPropio() {
+    const mensaje = t("Write your reply below the quote");
+    if (typeof glpi_toast_warning === "function") {
+      glpi_toast_warning(mensaje);
+    } else {
+      alert(mensaje);
+    }
+  }
+
   function escaparHtml(texto) {
     const div = document.createElement("div");
     div.textContent = texto;
@@ -338,6 +375,34 @@ document.addEventListener("DOMContentLoaded", function () {
       descartarCitaPendiente();
     }
   });
+
+  // #48: si la respuesta es solo la cita, se frena el envio y se avisa. El
+  // servidor la rechaza igual (plugin_opencitaseg_pre_item_add); esto es para
+  // que el usuario no pierda lo que tiene en el editor con el ida y vuelta.
+  // Va en captura para correr antes que los handlers de submit de GLPI.
+  document.addEventListener(
+    "submit",
+    function (e) {
+      const form = e.target;
+      if (!form.closest?.("#new-ITILFollowup-block")) return;
+      if (!form.querySelector('input[name="_quoted_followup_id"]')) return;
+
+      const textarea = form.querySelector('textarea[name="content"]');
+      const editor =
+        textarea && typeof tinymce !== "undefined"
+          ? tinymce.get(textarea.id)
+          : null;
+      if (!editor?.initialized) return;
+
+      if (tieneContenidoPropio(editor.getBody())) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      avisarSinContenidoPropio();
+      editor.focus();
+    },
+    true,
+  );
 
   // Polls until the given TinyMCE editor has finished its async init, then
   // calls onReady(editor). Calling editor.focus()/execCommand() before this
@@ -488,7 +553,7 @@ document.addEventListener("DOMContentLoaded", function () {
         `${itemtypeCitado}_${idSeguimiento}`,
       );
       let textoCitado = "...";
-      let autorCita = t("User");
+      let autorCita = null;
 
       if (elementoSeguimiento) {
         const nodoTexto = elementoSeguimiento.querySelector(
@@ -498,15 +563,18 @@ document.addEventListener("DOMContentLoaded", function () {
           textoCitado = podarCitasAnidadas(nodoTexto.innerHTML) ?? "...";
         }
 
-        const autorNodo = elementoSeguimiento.querySelector(
-          '.creator span[id^="user_"] a, .creator a[href*="user.form.php"]',
-        );
+        // Solo el primer badge de .creator, el de creacion. El de "Ultima
+        // actualizacion" trae al usuario que edito (users_id_editor), y en un
+        // item sin autor terminaba citado como si lo hubiera escrito (#29).
+        const autorNodo = elementoSeguimiento
+          .querySelector(".creator > .badge")
+          ?.querySelector('span[id^="user_"] a, a[href*="user.form.php"]');
         if (autorNodo && autorNodo.textContent.trim() !== "") {
           autorCita = autorNodo.textContent.trim();
         }
       }
 
-      const etiquetaCita = t("Quoting %s").replace("%s", autorCita);
+      const etiquetaCita = etiquetaDeCita(itemtypeCitado, autorCita);
       const estilo = estiloCita(itemtypeCitado);
       const htmlCita =
         `<blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote${estilo.clase}" style="border-left: 3px solid ${estilo.borde}; padding-left: 10px; margin-left: 0; color: ${estilo.texto}; background-color: ${estilo.fondo}; padding: 10px; border-radius: 4px; user-select: none;">` +

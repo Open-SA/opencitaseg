@@ -100,3 +100,11 @@ msgstr "あなたの回答"
 
 msgid "one of your tasks"
 msgstr "あなたのタスク"
+
+#: public/js/citas.js
+msgid "Quoting an automatic task"
+msgstr "自動タスクを引用"
+
+#: hook.php public/js/citas.js
+msgid "Write your reply below the quote"
+msgstr "引用の下に返信を入力してください"

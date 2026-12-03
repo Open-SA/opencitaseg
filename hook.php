@@ -204,6 +204,19 @@ function plugin_opencitaseg_pre_item_add(object $item)
         return $item;
     }
 
+    // #48: una respuesta que es solo la cita se rechaza. El aviso del JS es
+    // UX; este es el control real, que cubre tambien el POST armado a mano.
+    if (! Cite::hasOwnContent((string) ($item->input['content'] ?? ''))) {
+        Session::addMessageAfterRedirect(
+            __s('Write your reply below the quote', 'opencitaseg'),
+            false,
+            ERROR,
+        );
+        $item->input = false;
+
+        return $item;
+    }
+
     $target = Cite::loadQuotable(
         (string) ($item->input['_quoted_itemtype'] ?? 'ITILFollowup'),
         (int) $item->input['_quoted_followup_id'],

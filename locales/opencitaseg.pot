@@ -35,3 +35,11 @@ msgid "Follow-up quote"
 msgid_plural "Follow-up quotes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: public/js/citas.js
+msgid "Quoting an automatic task"
+msgstr ""
+
+#: hook.php public/js/citas.js
+msgid "Write your reply below the quote"
+msgstr ""
