@@ -64,15 +64,16 @@ class Config extends CommonDBTM
         for ($depth = 0; $depth < 50; $depth++) {
             $config = new self();
 
-            if ($config->getFromDBByCrit(['entities_id' => $current])) {
-                if ($current === 0 || ! (int) $config->fields['use_parent_config']) {
-                    $result = [
-                        'is_active'       => (bool) $config->fields['is_active'],
-                        'is_active_tasks' => (bool) $config->fields['is_active_tasks'],
-                        'default_private' => (bool) $config->fields['default_private'],
-                    ];
-                    break;
-                }
+            if (
+                $config->getFromDBByCrit(['entities_id' => $current])
+                && ($current === 0 || ! (int) $config->fields['use_parent_config'])
+            ) {
+                $result = [
+                    'is_active'       => (bool) $config->fields['is_active'],
+                    'is_active_tasks' => (bool) $config->fields['is_active_tasks'],
+                    'default_private' => (bool) $config->fields['default_private'],
+                ];
+                break;
             }
 
             if ($current === 0) {
@@ -188,19 +189,20 @@ class Config extends CommonDBTM
         // propio de la entidad: de otro modo la pantalla contradice al cartel.
         // El valor propio se conserva igual en la base, saveForEntity() no lo
         // pisa mientras la herencia siga activa.
+        $propios = [
+            'is_active'       => $exists ? (int) $config->fields['is_active'] : 1,
+            'is_active_tasks' => $exists ? (int) $config->fields['is_active_tasks'] : 1,
+            'default_private' => $exists ? (int) $config->fields['default_private'] : 0,
+        ];
+        $mostrados = $hereda ? array_map('intval', $resuelto) : $propios;
+
         TemplateRenderer::getInstance()->display('@opencitaseg/config.html.twig', [
             'entities_id'       => $entities_id,
             'is_root'           => $entities_id === 0,
             'use_parent_config' => $hereda ? 1 : 0,
-            'is_active'         => $hereda
-                ? (int) $resuelto['is_active']
-                : ($exists ? (int) $config->fields['is_active'] : 1),
-            'is_active_tasks'   => $hereda
-                ? (int) $resuelto['is_active_tasks']
-                : ($exists ? (int) $config->fields['is_active_tasks'] : 1),
-            'default_private'   => $hereda
-                ? (int) $resuelto['default_private']
-                : ($exists ? (int) $config->fields['default_private'] : 0),
+            'is_active'         => $mostrados['is_active'],
+            'is_active_tasks'   => $mostrados['is_active_tasks'],
+            'default_private'   => $mostrados['default_private'],
             'resolved'          => $resuelto,
             'can_update'        => Session::haveRight(self::$rightname, UPDATE),
             'save_url'          => $CFG_GLPI['root_doc'] . '/plugins/opencitaseg/front/config.form.php',

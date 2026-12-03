@@ -87,6 +87,9 @@ final class CiteNotification
     /** Nombre de la Notification y del NotificationTemplate creados en el install */
     private const NOTIFICATION_NAME = 'Opencitaseg - seguimiento citado';
 
+    /** Marcador del itemtype en las plantillas, ver getTemplateTranslations() */
+    private const TYPE_PLACEHOLDER = '%TYPE%';
+
     /**
      * Objetos ITIL sobre los que el plugin inyecta el botón de citar y, por lo
      * tanto, sobre los que hay que registrar la notificación.
@@ -381,9 +384,9 @@ final class CiteNotification
             $translation->add([
                 'notificationtemplates_id' => $templateId,
                 'language'                 => $language,
-                'subject'                  => str_replace('%TYPE%', $prefix, $texts['subject']),
-                'content_text'             => str_replace('%TYPE%', $prefix, $texts['content_text']),
-                'content_html'             => str_replace('%TYPE%', $prefix, $texts['content_html']),
+                'subject'                  => str_replace(self::TYPE_PLACEHOLDER, $prefix, $texts['subject']),
+                'content_text'             => str_replace(self::TYPE_PLACEHOLDER, $prefix, $texts['content_text']),
+                'content_html'             => str_replace(self::TYPE_PLACEHOLDER, $prefix, $texts['content_html']),
             ]);
         }
 
@@ -460,9 +463,9 @@ final class CiteNotification
 
                 $input = ['id' => $existing['id']];
                 foreach (['content_text', 'content_html'] as $field) {
-                    $original = str_replace('%TYPE%', $prefix, $legacy[$language][$field]);
+                    $original = str_replace(self::TYPE_PLACEHOLDER, $prefix, $legacy[$language][$field]);
                     if ((string) $existing[$field] === $original) {
-                        $input[$field] = str_replace('%TYPE%', $prefix, $current[$language][$field]);
+                        $input[$field] = str_replace(self::TYPE_PLACEHOLDER, $prefix, $current[$language][$field]);
                     }
                 }
 
