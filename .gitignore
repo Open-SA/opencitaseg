@@ -4,4 +4,5 @@ vendor/
 .gh_token
 *.min.*
 var
-repomix*.sonar/
+repomix*
+.sonar/
