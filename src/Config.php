@@ -50,7 +50,7 @@ class Config extends CommonDBTM
     }
 
     /**
-     * @return array{is_active: bool, default_private: bool}
+     * @return array{is_active: bool, is_active_tasks: bool, default_private: bool}
      */
     public static function resolveForEntity(int $entities_id): array
     {
@@ -94,7 +94,7 @@ class Config extends CommonDBTM
     }
 
     /**
-     * @return array{is_active: bool, default_private: bool, accepts_quotes: bool}|null
+     * @return array{is_active: bool, is_active_tasks: bool, default_private: bool, accepts_quotes: bool}|null
      *         null si el usuario no puede leer el objeto ITIL.
      */
     public static function resolveForItem(string $itemtype, int $items_id): ?array

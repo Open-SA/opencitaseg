@@ -175,7 +175,10 @@ final class CiteNotification
             return;
         }
 
-        $usersId = (int) ($target->options['users_id'] ?? 0);
+        // El core tipa options con sus claves; las del plugin van aparte.
+        /** @var array<string, mixed> $options */
+        $options = $target->options;
+        $usersId = (int) ($options['users_id'] ?? 0);
         if ($usersId <= 0) {
             return;
         }
@@ -206,7 +209,9 @@ final class CiteNotification
             return;
         }
 
-        $context = $target->options['_opencitaseg'] ?? null;
+        /** @var array<string, mixed> $options */
+        $options = $target->options;
+        $context = $options['_opencitaseg'] ?? null;
         if (! is_array($context)) {
             return;
         }
