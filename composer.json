@@ -11,12 +11,12 @@
     "glpi-project/tools": "^0.8",
     "phpstan/phpstan": "^2.2",
     "squizlabs/php_codesniffer": "^4.0",
-    "vimeo/psalm": "^6"
+    "vimeo/psalm": "^6.21"
   },
   "config": {
     "optimize-autoloader": true,
     "platform": {
-      "php": "8.3.0"
+      "php": "8.3.16"
     },
     "sort-packages": true
   },
