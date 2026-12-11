@@ -40,4 +40,4 @@ de OPENSA. En particular, debe actualizarse antes de publicar la línea 12.3.x (
 seguimientos y soluciones de otros objetos ITIL), que hoy queda fuera de alcance.
 
 ---
-*Fecha de última actualización: 02/12/2026 · Responsable: Joaquín Etchegaray*
+*Fecha de última actualización: 11/12/2026 · Responsable: Joaquín Etchegaray*

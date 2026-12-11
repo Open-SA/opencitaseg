@@ -3,7 +3,7 @@
   "summary": {
     "title": "DFD opencitaseg - Modelado STRIDE",
     "owner": "Joaquin Etchegaray",
-    "description": "Modelo de amenazas STRIDE del plugin opencitaseg (GLPI 12, linea 12.2.x): citar seguimientos y tareas dentro del mismo objeto ITIL, configuracion por entidad y notificacion al autor de lo citado.",
+    "description": "Modelo de amenazas STRIDE del plugin opencitaseg (GLPI 12, linea 12.2.x): citar seguimientos y tareas dentro del mismo objeto ITIL, al crear o al editar un seguimiento, configuracion por entidad y notificacion al autor de lo citado.",
     "id": 0
   },
   "detail": {
@@ -376,7 +376,7 @@
             },
             "attrs": {
               "text": {
-                "text": "Hooks\npre_item_add / item_add"
+                "text": "Hooks\npre_item_add / item_add\npre_item_update / item_update"
               },
               "body": {
                 "stroke": "red",
@@ -472,8 +472,8 @@
             "id": "oc-proc-hooks",
             "data": {
               "type": "tm.Process",
-              "name": "Hooks pre_item_add / item_add (hook.php)",
-              "description": "Valida la referencia al citado, fuerza privacidad y registra la cita al crear un ITILFollowup.",
+              "name": "Hooks pre_item_add / item_add / pre_item_update / item_update (hook.php)",
+              "description": "Valida la referencia al citado, fuerza privacidad y registra la cita al crear o al editar un ITILFollowup (issue #52).",
               "outOfScope": false,
               "reasonOutOfScope": "",
               "handlesCardPayment": false,
@@ -502,7 +502,7 @@
                   "status": "Mitigated",
                   "severity": "Medium",
                   "description": "Citar un seguimiento o tarea privados en un seguimiento publico expondria su contenido a usuarios sin derecho a ver items privados (p. ej. solicitantes).",
-                  "mitigation": "plugin_opencitaseg_pre_item_add() fuerza is_private = 1 en servidor cuando el item citado es privado. El checkbox que marca citas.js es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano.",
+                  "mitigation": "plugin_opencitaseg_pre_item_add() fuerza is_private = 1 en servidor cuando el item citado es privado. El checkbox que marca citas.js es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano. Al editar un seguimiento (issue #52), plugin_opencitaseg_pre_item_update() aplica el mismo forzado y ademas impide pasar a publico un seguimiento cuyo contenido conserva una cita a un item privado; antes de #52, citar algo privado y destildar Privado al editar publicaba la cita. Verificado en GLPI 12.0.2 (ticket 2, seguimiento 30).",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 2,
@@ -515,7 +515,7 @@
                   "status": "Mitigated",
                   "severity": "Low",
                   "description": "Un usuario puede alterar _quoted_followup_id / _quoted_itemtype para apuntar a un item de otro ticket, de otro tipo o sobre el que no tiene derechos, buscando registrar la cita o disparar la notificacion.",
-                  "mitigation": "Cite::loadQuotable() acepta solo ITILFollowup/TicketTask/ChangeTask/ProblemTask y castea el id a int. item_add exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (canViewItem) y que la configuracion de la entidad lo admita (isActiveForItem/acceptsQuote). Si algo falla, no se registra la cita ni se notifica.",
+                  "mitigation": "Cite::loadQuotable() acepta solo ITILFollowup/TicketTask/ChangeTask/ProblemTask y castea el id a int. item_add exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (canViewItem) y que la configuracion de la entidad lo admita (isActiveForItem/acceptsQuote). Si algo falla, no se registra la cita ni se notifica. Desde #52 el alta (item_add) y la edicion (item_update) comparten plugin_opencitaseg_validate_quote(), que toma el objeto ITIL padre de la base y no del input y rechaza que un seguimiento se cite a si mismo.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 3,
@@ -940,7 +940,7 @@
                   "status": "Mitigated",
                   "severity": "Low",
                   "description": "El evento opencitaseg_cite envia un correo al autor del seguimiento o tarea citados. El correo podria revelar contenido a alguien que ya no deberia verlo, o contenido privado.",
-                  "mitigation": "La plantilla solo incluye quien cito, la fecha, el titulo y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). addToRecipientsList descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. No se notifica la autocita. Riesgo residual: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su titulo.",
+                  "mitigation": "La plantilla solo incluye quien cito, la fecha, el titulo y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). addToRecipientsList descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. No se notifica la autocita. Riesgo residual: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su titulo. Al citar desde la edicion de un seguimiento se notifica solo si cambia lo citado; volver a citar el mismo item no reenvia el correo.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 4,
@@ -1089,7 +1089,7 @@
                   "status": "Open",
                   "severity": "Low",
                   "description": "La tabla glpi_plugin_opencitaseg_cites no tiene historico propio y el plugin no registra un hook de purga: si se purga el seguimiento que cita o el citado, la fila queda huerfana.",
-                  "mitigation": "Riesgo aceptado: la autoria y la fecha quedan en el historico del seguimiento (core) y las filas huerfanas no exponen contenido. Mejora propuesta: registrar item_purge sobre ITILFollowup y las tareas para borrar las filas relacionadas.",
+                  "mitigation": "Riesgo aceptado: la autoria y la fecha quedan en el historico del seguimiento (core) y las filas huerfanas no exponen contenido. Mejora propuesta: registrar item_purge sobre ITILFollowup y las tareas para borrar las filas relacionadas. Desde #52, al citar desde la edicion la fila anterior del seguimiento se reemplaza (una cita por seguimiento), sin duplicados.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 10,
@@ -1107,7 +1107,7 @@
             "data": {
               "type": "tm.Flow",
               "name": "POST seguimiento + referencia a lo citado",
-              "description": "content (con el bloque de la cita), is_private, _quoted_followup_id, _quoted_itemtype, token CSRF.",
+              "description": "Alta o edicion de un seguimiento: content (con el bloque de la cita), is_private, _quoted_followup_id, _quoted_itemtype, token CSRF.",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
