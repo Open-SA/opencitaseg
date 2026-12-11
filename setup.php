@@ -54,6 +54,15 @@ function plugin_init_opencitaseg(): void
         'ITILFollowup' => 'plugin_opencitaseg_pre_item_add',
     ];
 
+    // Citar desde la edicion de un seguimiento ya creado.
+    $PLUGIN_HOOKS['pre_item_update']['opencitaseg'] = [
+        'ITILFollowup' => 'plugin_opencitaseg_pre_item_update',
+    ];
+
+    $PLUGIN_HOOKS['item_update']['opencitaseg'] = [
+        'ITILFollowup' => 'plugin_opencitaseg_item_update',
+    ];
+
 
     Plugin::registerClass(\GlpiPlugin\Opencitaseg\Config::class, [
         'addtabon' => ['Entity'],
