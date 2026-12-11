@@ -51,6 +51,8 @@ A quote of a private follow-up or task is always forced to private, regardless o
 3. The new followup panel will open automatically, and the rich text editor will be populated with the cited text.
 4. Type your reply below the quote and click **Add**.
 
+You can also quote while editing an existing follow-up: the quote goes into the follow-up being edited instead of a new one. If the edited follow-up already had a quote, it is replaced.
+
 ## Permissions
 
 The quote button is injected purely on the frontend. Server-side, the plugin natively respects GLPI's visibility rules. A user can only quote a followup if they have the necessary rights to view it (`canViewItem()`) and the right to add a new followup to the ITIL object. Quotes are not offered on resolved or closed objects.
