@@ -40,6 +40,9 @@ document.addEventListener("DOMContentLoaded", function () {
     (tipo) => `.timeline-item[data-itemtype="${tipo}"]`,
   ).join(", ");
 
+  const SELECTOR_EDICION_SEGUIMIENTO =
+    '.timeline-item[data-itemtype="ITILFollowup"] .edit-content';
+
   // Colores del bloque de cita segun lo citado. Van inline para que se vean
   // en mails y PDF, donde citas.css no se carga; en el timeline los pisa la
   // clase modificadora con los colores de la paleta activa de GLPI.
@@ -383,7 +386,14 @@ document.addEventListener("DOMContentLoaded", function () {
     "submit",
     function (e) {
       const form = e.target;
-      if (!form.closest?.("#new-ITILFollowup-block")) return;
+      if (
+        !form.closest?.("#new-ITILFollowup-block") &&
+        !form.closest?.(SELECTOR_EDICION_SEGUIMIENTO)
+      )
+        return;
+      // Desde la edicion, "Eliminar permanentemente" tambien hace submit del
+      // formulario: borrar no es responder, no hay que frenarlo.
+      if (e.submitter?.name === "purge") return;
       if (!form.querySelector('input[name="_quoted_followup_id"]')) return;
 
       const textarea = form.querySelector('textarea[name="content"]');
@@ -468,7 +478,16 @@ document.addEventListener("DOMContentLoaded", function () {
     );
   }
 
-  function aplicarPrivacidadPorDefecto(form, citadoEsPrivado) {
+  function aplicarPrivacidadPorDefecto(form, citadoEsPrivado, esEdicion) {
+    // En la edicion el seguimiento ya tiene su privacidad: solo se fuerza
+    // si lo citado es privado, sin aplicar el valor por defecto ni desmarcar.
+    if (esEdicion && !citadoEsPrivado) {
+      form
+        .querySelector('input[type="checkbox"][name="is_private"]')
+        ?.removeAttribute("title");
+      return;
+    }
+
     const debePrivado = citadoEsPrivado || citaPrivadaPorDefecto;
 
     const checkbox = form.querySelector(
@@ -499,6 +518,97 @@ document.addEventListener("DOMContentLoaded", function () {
       'input[type="hidden"][name="is_private"]',
     );
     if (hidden) hidden.value = debePrivado ? "1" : "0";
+  }
+
+  // Seguimiento que se esta editando en el timeline (#52).
+  //
+  // Al tocar Editar, GLPI carga el formulario por AJAX dentro del
+  // .edit-content del mismo timeline-item, le esconde los botones y muestra su
+  // .close-edit-content. Ese boton visible es la marca de que el item esta en
+  // edicion: al cerrar, GLPI lo vuelve a esconder y vacia el formulario.
+  //
+  // Mientras se edita, GLPI esconde tambien el boton Responder, pero el
+  // click() por JS lo abria igual: por eso la cita terminaba en un seguimiento
+  // nuevo en lugar del que se estaba editando.
+  //
+  // Solo cuentan los seguimientos: lo que cita siempre es un seguimiento.
+  let ultimoSeguimientoEditado = null;
+
+  document.addEventListener(
+    "click",
+    function (e) {
+      const editar = e.target.closest?.(".edit-timeline-item");
+      if (!editar) return;
+
+      const item = editar.closest(
+        '.timeline-item[data-itemtype="ITILFollowup"]',
+      );
+      if (item) ultimoSeguimientoEditado = item;
+    },
+    true,
+  );
+
+  function estaEnEdicion(item) {
+    const cerrar = item.querySelector(".close-edit-content");
+    return cerrar !== null && !cerrar.classList.contains("d-none");
+  }
+
+  // Con mas de un seguimiento abierto en edicion, el destino es el del ultimo
+  // editor que tuvo el foco y, si no, el ultimo que se abrio.
+  function seguimientoEnEdicion() {
+    const abiertos = [
+      ...document.querySelectorAll(
+        '.timeline-item[data-itemtype="ITILFollowup"]',
+      ),
+    ].filter(estaEnEdicion);
+
+    if (abiertos.length === 0) return null;
+
+    const activo = typeof tinymce === "undefined" ? null : tinymce.activeEditor;
+    const conFoco = activo?.getElement?.()?.closest?.(".timeline-item");
+    if (conFoco && abiertos.includes(conFoco)) return conFoco;
+
+    if (abiertos.includes(ultimoSeguimientoEditado)) {
+      return ultimoSeguimientoEditado;
+    }
+
+    return abiertos[abiertos.length - 1];
+  }
+
+  // Como esperarFormulario(), para el formulario de edicion, que tambien llega
+  // por AJAX: si se cita apenas se toco Editar, puede no estar todavia.
+  function esperarFormularioEdicion(
+    item,
+    onReady,
+    onTimeout,
+    intentosRestantes = 50,
+  ) {
+    if (!estaEnEdicion(item)) {
+      onTimeout();
+      return;
+    }
+
+    const form = item.querySelector(".edit-content form");
+    if (form?.querySelector('textarea[name="content"]')) {
+      onReady(form);
+      return;
+    }
+
+    if (intentosRestantes <= 0) {
+      onTimeout();
+      return;
+    }
+
+    setTimeout(
+      () =>
+        esperarFormularioEdicion(
+          item,
+          onReady,
+          onTimeout,
+          intentosRestantes - 1,
+        ),
+      100,
+    );
   }
 
   let citaOperacionEnCurso = false;
@@ -552,11 +662,18 @@ document.addEventListener("DOMContentLoaded", function () {
       ? elementoCitado.querySelector(".is-private") !== null
       : false;
 
+    const itemEdicion = seguimientoEnEdicion();
+    const esEdicion = itemEdicion !== null;
+
     const insertarCita = () =>
       esperarFormulario(insertarEnFormulario, liberarGuard);
 
     const insertarEnFormulario = (formularioRespuesta) => {
-      aplicarPrivacidadPorDefecto(formularioRespuesta, citadoEsPrivado);
+      aplicarPrivacidadPorDefecto(
+        formularioRespuesta,
+        citadoEsPrivado,
+        esEdicion,
+      );
 
       let inputOculto = formularioRespuesta.querySelector(
         'input[name="_quoted_followup_id"]',
@@ -627,9 +744,10 @@ document.addEventListener("DOMContentLoaded", function () {
       esperarEditor(
         textarea.id,
         (editor) => {
-          document
-            .getElementById("new-itilobject-form")
-            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+          (esEdicion
+            ? formularioRespuesta
+            : document.getElementById("new-itilobject-form")
+          )?.scrollIntoView({ behavior: "smooth", block: "center" });
 
           editor.focus();
           quitarCitasDelEditor(editor);
@@ -663,6 +781,21 @@ document.addEventListener("DOMContentLoaded", function () {
         },
       );
     };
+
+    if (esEdicion) {
+      // Un seguimiento no se cita a si mismo. GLPI ya le esconde los botones
+      // al que se esta editando; esto cubre lo que quede en el DOM.
+      if (
+        itemtypeCitado === "ITILFollowup" &&
+        idSeguimiento === itemEdicion.dataset.itemsId
+      ) {
+        liberarGuard();
+        return;
+      }
+
+      esperarFormularioEdicion(itemEdicion, insertarEnFormulario, liberarGuard);
+      return;
+    }
 
     const panelSeguimiento = document.getElementById("new-ITILFollowup-block");
     if (panelSeguimiento && !panelSeguimiento.classList.contains("show")) {

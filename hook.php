@@ -133,43 +133,11 @@ function plugin_opencitaseg_item_add(object $item)
         return;
     }
 
-    $targetId = (int) $_POST['_quoted_followup_id'];
-
-
+    $targetId   = (int) $_POST['_quoted_followup_id'];
     $targetType = (string) ($_POST['_quoted_itemtype'] ?? 'ITILFollowup');
 
-    $target = Cite::loadQuotable($targetType, $targetId);
+    $target = plugin_opencitaseg_validate_quote($item, $targetType, $targetId);
     if ($target === null) {
-        return;
-    }
-
-    if (
-        $target['parent_itemtype'] !== $item->fields['itemtype']
-        || $target['parent_id'] !== (int) $item->fields['items_id']
-    ) {
-        return;
-    }
-
-    if (! $target['item']->canViewItem()) {
-        return;
-    }
-
-    if (
-        ! \GlpiPlugin\Opencitaseg\Config::isActiveForItem(
-            (string) $item->fields['itemtype'],
-            (int) $item->fields['items_id'],
-        )
-    ) {
-        return;
-    }
-
-    if (
-        ! \GlpiPlugin\Opencitaseg\Config::acceptsQuote(
-            (string) $item->fields['itemtype'],
-            (int) $item->fields['items_id'],
-            $targetType,
-        )
-    ) {
         return;
     }
 
@@ -184,6 +152,62 @@ function plugin_opencitaseg_item_add(object $item)
     if ($target['item'] instanceof ITILFollowup || $target['item'] instanceof CommonITILTask) {
         CiteNotification::raiseForCite($item, $target['item']);
     }
+}
+
+/**
+ * Valida que el seguimiento $item pueda citar el item indicado: que exista y
+ * sea citable, que pertenezca al mismo objeto ITIL, que el usuario lo pueda
+ * ver y que la configuracion de la entidad lo admita.
+ *
+ * Usa $item->fields para el objeto ITIL padre, asi que sirve tanto despues
+ * del alta (item_add) como de la edicion (item_update).
+ *
+ * @return array{item: CommonDBTM, parent_itemtype: string, parent_id: int, is_private: bool}|null
+ */
+function plugin_opencitaseg_validate_quote(ITILFollowup $item, string $targetType, int $targetId): ?array
+{
+    // Un seguimiento no se cita a si mismo. En la edicion GLPI esconde los
+    // botones del item que se esta editando, pero el POST se puede armar a mano.
+    if ($targetType === 'ITILFollowup' && $targetId === (int) $item->fields['id']) {
+        return null;
+    }
+
+    $target = Cite::loadQuotable($targetType, $targetId);
+    if ($target === null) {
+        return null;
+    }
+
+    if (
+        $target['parent_itemtype'] !== $item->fields['itemtype']
+        || $target['parent_id'] !== (int) $item->fields['items_id']
+    ) {
+        return null;
+    }
+
+    if (! $target['item']->canViewItem()) {
+        return null;
+    }
+
+    if (
+        ! \GlpiPlugin\Opencitaseg\Config::isActiveForItem(
+            (string) $item->fields['itemtype'],
+            (int) $item->fields['items_id'],
+        )
+    ) {
+        return null;
+    }
+
+    if (
+        ! \GlpiPlugin\Opencitaseg\Config::acceptsQuote(
+            (string) $item->fields['itemtype'],
+            (int) $item->fields['items_id'],
+            $targetType,
+        )
+    ) {
+        return null;
+    }
+
+    return $target;
 }
 
 /**
@@ -234,4 +258,127 @@ function plugin_opencitaseg_pre_item_add(object $item)
     }
 
     return $item;
+}
+
+/**
+ * Citar desde la edicion de un seguimiento ya creado (#52).
+ *
+ * Mismos controles que en el alta: una edicion que deja solo la cita se
+ * rechaza (#48) y, si lo citado es privado, el seguimiento queda privado.
+ *
+ * Ademas, aunque la edicion no traiga una cita nueva, si el seguimiento ya
+ * citaba un item privado no se lo deja pasar a publico: sin esto, citar algo
+ * privado y despues destildar "Privado" al editar publicaba la cita.
+ *
+ * El objeto ITIL padre se toma de $item->fields (lo que esta en la base) y no
+ * del input, que en la edicion viene del formulario.
+ */
+function plugin_opencitaseg_pre_item_update(object $item)
+{
+    if (! $item instanceof ITILFollowup || ! is_array($item->input)) {
+        return $item;
+    }
+
+    if (! empty($item->input['_quoted_followup_id'])) {
+        $content = (string) ($item->input['content'] ?? $item->fields['content'] ?? '');
+        if (! Cite::hasOwnContent($content)) {
+            Session::addMessageAfterRedirect(
+                __s('Write your reply below the quote', 'opencitaseg'),
+                false,
+                ERROR,
+            );
+            $item->input = false;
+
+            return $item;
+        }
+
+        $targetType = (string) ($item->input['_quoted_itemtype'] ?? 'ITILFollowup');
+        $targetId   = (int) $item->input['_quoted_followup_id'];
+
+        $target = $targetType === 'ITILFollowup' && $targetId === (int) $item->fields['id']
+            ? null
+            : Cite::loadQuotable($targetType, $targetId);
+
+        if (
+            $target !== null
+            && $target['parent_itemtype'] === $item->fields['itemtype']
+            && $target['parent_id'] === (int) $item->fields['items_id']
+            && $target['is_private']
+        ) {
+            $item->input['is_private'] = 1;
+
+            return $item;
+        }
+    }
+
+    // Cita ya guardada en este seguimiento: si apunta a algo privado y el
+    // contenido la sigue teniendo, el seguimiento no puede pasar a publico. Se
+    // mira el contenido porque al citar otra cosa el JS saca la cita anterior
+    // del editor, y en ese caso la fila vieja se reemplaza en item_update.
+    if (isset($item->input['is_private']) && (int) $item->input['is_private'] === 0) {
+        $content = (string) ($item->input['content'] ?? $item->fields['content'] ?? '');
+        $cite    = new Cite();
+        foreach ($cite->find(['itilfollowups_id_source' => (int) $item->fields['id']]) as $row) {
+            $anchor = '/#' . preg_quote((string) $row['itemtype_target'], '/')
+                . '_' . (int) $row['items_id_target'] . '(?!\\d)/';
+            if (! preg_match($anchor, $content)) {
+                continue;
+            }
+
+            $previous = Cite::loadQuotable((string) $row['itemtype_target'], (int) $row['items_id_target']);
+            if ($previous !== null && $previous['is_private']) {
+                $item->input['is_private'] = 1;
+                break;
+            }
+        }
+    }
+
+    return $item;
+}
+
+/**
+ * Registra la cita agregada al editar un seguimiento (#52).
+ *
+ * Un seguimiento tiene una sola cita (el JS reemplaza la anterior en el
+ * editor), asi que la fila previa se reemplaza. Si se vuelve a citar el mismo
+ * item no se toca nada ni se notifica de nuevo.
+ */
+function plugin_opencitaseg_item_update(object $item)
+{
+    if (! $item instanceof ITILFollowup || empty($item->input['_quoted_followup_id'])) {
+        return;
+    }
+
+    $targetType = (string) ($item->input['_quoted_itemtype'] ?? 'ITILFollowup');
+    $targetId   = (int) $item->input['_quoted_followup_id'];
+
+    $target = plugin_opencitaseg_validate_quote($item, $targetType, $targetId);
+    if ($target === null) {
+        return;
+    }
+
+    $cite    = new Cite();
+    $sameOne = false;
+    foreach ($cite->find(['itilfollowups_id_source' => (int) $item->fields['id']]) as $row) {
+        if ($row['itemtype_target'] === $targetType && (int) $row['items_id_target'] === $targetId) {
+            $sameOne = true;
+            continue;
+        }
+
+        $cite->delete(['id' => $row['id']], true);
+    }
+
+    if ($sameOne) {
+        return;
+    }
+
+    $cite->add([
+        'itilfollowups_id_source' => $item->fields['id'],
+        'itemtype_target'         => $targetType,
+        'items_id_target'         => $targetId,
+    ]);
+
+    if ($target['item'] instanceof ITILFollowup || $target['item'] instanceof CommonITILTask) {
+        CiteNotification::raiseForCite($item, $target['item']);
+    }
 }

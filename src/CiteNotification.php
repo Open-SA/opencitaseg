@@ -317,7 +317,9 @@ final class CiteNotification
                 'is_private'   => (int) ($source->fields['is_private'] ?? 0),
                 '_opencitaseg' => [
                     'citedby'    => $authorName,
-                    'citedate'   => Html::convDateTime($source->fields['date'] ?? null),
+                    // date_mod y no date: al citar desde la edicion de un
+                    // seguimiento, date sigue siendo la de su alta.
+                    'citedate'   => Html::convDateTime($source->fields['date_mod'] ?? $source->fields['date'] ?? null),
                     'quoteditem' => $quoted instanceof CommonITILTask ? 'task' : 'followup',
                 ],
             ],
