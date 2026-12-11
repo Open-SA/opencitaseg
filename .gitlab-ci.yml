@@ -78,7 +78,7 @@ package_job:
       echo "Moviendo archivos al directorio de destino..."
       for item in $(ls -A); do
         case "$item" in
-          "${DEST_FOLDER}"| ".git"| ".git-hooks"| ".gitlab-ci.yml"| ".github"| "tests"| ".gitignore"| ".php-cs-fixer.php"| "phpstan.neon"| "phpunit.xml")
+          "${DEST_FOLDER}"| ".git"| ".git-hooks"| ".gitlab-ci.yml"| ".github"| "tests"| "tools"| "var"| ".gitignore"| ".php-cs-fixer.php"| "phpstan.neon"| "phpunit.xml"| "security")
             echo "Ignorando ${item}..."
             continue
             ;;

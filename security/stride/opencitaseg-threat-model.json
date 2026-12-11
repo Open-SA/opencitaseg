@@ -1,0 +1,1598 @@
+{
+  "version": "2.6.2",
+  "summary": {
+    "title": "DFD opencitaseg - Modelado STRIDE",
+    "owner": "Joaquin Etchegaray",
+    "description": "Modelo de amenazas STRIDE del plugin opencitaseg (GLPI 11, linea 11.2.x): citar seguimientos y tareas dentro del mismo objeto ITIL, al crear o al editar un seguimiento, configuracion por entidad y notificacion al autor de lo citado.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "DFD opencitaseg",
+        "diagramType": "STRIDE",
+        "placeholder": "Cita de un seguimiento o tarea -> registro de la cita -> notificacion",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.6.2",
+        "cells": [
+          {
+            "position": {
+              "x": 40,
+              "y": 200
+            },
+            "size": {
+              "width": 160,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Usuario GLPI\n(navegador)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 1,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "3486602b-e8e9-4ac3-aef4-4dafa15b707b"
+                },
+                {
+                  "group": "right",
+                  "id": "157b3102-63fc-43f4-a4fd-a12b40686188"
+                },
+                {
+                  "group": "bottom",
+                  "id": "2257cd89-0948-47ba-90fe-9e99e8eebf91"
+                },
+                {
+                  "group": "left",
+                  "id": "40374c18-c260-4253-b2d9-23e569070223"
+                }
+              ]
+            },
+            "id": "oc-actor-user",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Usuario GLPI (navegador)",
+              "description": "Tecnico o solicitante con sesion GLPI. Carga seguimientos y usa el boton Citar (citas.js).",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": true,
+              "threats": []
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 560
+            },
+            "size": {
+              "width": 160,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Administrador\nde entidad"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 2,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "f25439f3-209f-4f46-aa8b-bc896c239ccf"
+                },
+                {
+                  "group": "right",
+                  "id": "fd3aa81a-7ca3-452b-b0e9-38d8b0c45dd6"
+                },
+                {
+                  "group": "bottom",
+                  "id": "a9777ae6-8538-428d-9ef0-87a711666c52"
+                },
+                {
+                  "group": "left",
+                  "id": "2a0e81a0-508c-4f34-a837-08cae7f3f0d4"
+                }
+              ]
+            },
+            "id": "oc-actor-admin",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Administrador de entidad",
+              "description": "Usuario con derecho entity UPDATE que configura las citas por entidad.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": true,
+              "threats": []
+            }
+          },
+          {
+            "position": {
+              "x": 1240,
+              "y": 40
+            },
+            "size": {
+              "width": 180,
+              "height": 90
+            },
+            "attrs": {
+              "text": {
+                "text": "Autor de lo citado\n(correo)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "zIndex": 3,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "e33978af-bdbc-4dac-9a3f-3bc073ad2123"
+                },
+                {
+                  "group": "right",
+                  "id": "f65110d2-3d68-46a2-814f-ede3116b96bb"
+                },
+                {
+                  "group": "bottom",
+                  "id": "61edec3c-b16c-42bf-8349-3a5d1598bc02"
+                },
+                {
+                  "group": "left",
+                  "id": "7f294fd3-8617-47c4-b15b-1357129fd516"
+                }
+              ]
+            },
+            "id": "oc-actor-mail",
+            "data": {
+              "type": "tm.Actor",
+              "name": "Autor de lo citado (correo)",
+              "description": "Destinatario de la notificacion 'Citado en un seguimiento', via el servidor de correo configurado en GLPI.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": false,
+              "threats": []
+            }
+          },
+          {
+            "position": {
+              "x": 380,
+              "y": 40
+            },
+            "size": {
+              "width": 240,
+              "height": 170
+            },
+            "attrs": {
+              "text": {
+                "text": "Hooks\npre_item_add / item_add\npre_item_update / item_update"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 2.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 4,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "37b99731-6867-44a2-92a6-0fc7a8c70fee"
+                },
+                {
+                  "group": "right",
+                  "id": "d3aa5add-ffd2-420a-b3c6-3d1a2d6bde08"
+                },
+                {
+                  "group": "bottom",
+                  "id": "a1ac0872-629f-4748-beaa-3ff9332c0ec4"
+                },
+                {
+                  "group": "left",
+                  "id": "00868a62-d18f-415a-8c85-f9617fe0c849"
+                }
+              ]
+            },
+            "id": "oc-proc-hooks",
+            "data": {
+              "type": "tm.Process",
+              "name": "Hooks pre_item_add / item_add / pre_item_update / item_update (hook.php)",
+              "description": "Valida la referencia al citado, fuerza privacidad y registra la cita al crear o al editar un ITILFollowup (issue #52).",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": "sesion GLPI",
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "oc-threat-001",
+                  "title": "PLG-STRIDE-001: Contenido de la cita armado en el cliente",
+                  "type": "Spoofing",
+                  "status": "Open",
+                  "severity": "Low",
+                  "description": "El texto citado y la etiqueta 'Citando a <autor>' se construyen en el navegador (citas.js) y viajan como parte del contenido del seguimiento. Un usuario puede editar el bloque o enviar el POST a mano y atribuirle a otra persona un texto que no escribio.",
+                  "mitigation": "Riesgo aceptado: el registro en glpi_plugin_opencitaseg_cites apunta al item real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (pre_item_add) a partir del item citado, descartando el HTML enviado por el cliente.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 1,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-002",
+                  "title": "PLG-STRIDE-002: Cita de contenido privado en un seguimiento publico",
+                  "type": "Information disclosure",
+                  "status": "Mitigated",
+                  "severity": "Medium",
+                  "description": "Citar un seguimiento o tarea privados en un seguimiento publico expondria su contenido a usuarios sin derecho a ver items privados (p. ej. solicitantes).",
+                  "mitigation": "plugin_opencitaseg_pre_item_add() fuerza is_private = 1 en servidor cuando el item citado es privado. El checkbox que marca citas.js es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano. Al editar un seguimiento (issue #52), plugin_opencitaseg_pre_item_update() aplica el mismo forzado y ademas impide pasar a publico un seguimiento cuyo contenido conserva una cita a un item privado; antes de #52, citar algo privado y destildar Privado al editar publicaba la cita. Verificado en GLPI 12.0.2 sobre la linea 12.2.x, que comparte este codigo (ticket 2, seguimiento 30); en GLPI 11.0.11 se verifico la cita desde la edicion (ticket 101, seguimiento 22).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 2,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-003",
+                  "title": "PLG-STRIDE-003: Referencia manipulada al item citado",
+                  "type": "Elevation of privilege",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "Un usuario puede alterar _quoted_followup_id / _quoted_itemtype para apuntar a un item de otro ticket, de otro tipo o sobre el que no tiene derechos, buscando registrar la cita o disparar la notificacion.",
+                  "mitigation": "Cite::loadQuotable() acepta solo ITILFollowup/TicketTask/ChangeTask/ProblemTask y castea el id a int. item_add exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (canViewItem) y que la configuracion de la entidad lo admita (isActiveForItem/acceptsQuote). Si algo falla, no se registra la cita ni se notifica. Desde #52 el alta (item_add) y la edicion (item_update) comparten plugin_opencitaseg_validate_quote(), que toma el objeto ITIL padre de la base y no del input y rechaza que un seguimiento se cite a si mismo.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 3,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-006",
+                  "title": "PLG-STRIDE-006: XSS a traves del contenido citado",
+                  "type": "Tampering",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "citas.js copia el HTML del item citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o nombre malicioso podria terminar ejecutando script al mostrarse la cita.",
+                  "mitigation": "El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con escaparHtml(); el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 6,
+                  "score": ""
+                }
+              ]
+            }
+          },
+          {
+            "position": {
+              "x": 380,
+              "y": 300
+            },
+            "size": {
+              "width": 220,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "ajax/isactive.php"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 5,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "46e92338-9471-4439-a627-2a2a4a65e85e"
+                },
+                {
+                  "group": "right",
+                  "id": "c117cdb7-6339-4358-abd4-01571070c521"
+                },
+                {
+                  "group": "bottom",
+                  "id": "36335c38-1bdb-41cc-9577-73eb6448102f"
+                },
+                {
+                  "group": "left",
+                  "id": "1ea59a37-90f2-496f-aedb-7a729dd8cad4"
+                }
+              ]
+            },
+            "id": "oc-proc-ajax",
+            "data": {
+              "type": "tm.Process",
+              "name": "ajax/isactive.php",
+              "description": "Informa al front si las citas estan activas para el objeto ITIL abierto.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": "sesion GLPI",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "oc-threat-009",
+                  "title": "PLG-STRIDE-009: Consulta de estado de citas sobre objetos ajenos",
+                  "type": "Information disclosure",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "ajax/isactive.php responde si las citas estan activas para un itemtype/items_id arbitrario; podria usarse para enumerar objetos ITIL o inferir su configuracion.",
+                  "mitigation": "Requiere sesion (checkLoginUser), acepta solo Ticket/Change/Problem con id entero positivo y Config::resolveForItem() devuelve null si el usuario no puede leer el objeto (can READ). La respuesta son tres booleanos sin datos del objeto.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 9,
+                  "score": ""
+                }
+              ]
+            }
+          },
+          {
+            "position": {
+              "x": 380,
+              "y": 520
+            },
+            "size": {
+              "width": 240,
+              "height": 140
+            },
+            "attrs": {
+              "text": {
+                "text": "Config por entidad\n(config.form.php)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 6,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "977c51ad-180a-4eda-b95a-0ee51f4954ef"
+                },
+                {
+                  "group": "right",
+                  "id": "3448b924-9325-405e-9be6-311a02edf232"
+                },
+                {
+                  "group": "bottom",
+                  "id": "ee3df2d0-ae35-4089-9298-6766a2eb2222"
+                },
+                {
+                  "group": "left",
+                  "id": "9190baaf-ed50-46d3-8a1e-09ae6ac8320d"
+                }
+              ]
+            },
+            "id": "oc-proc-config",
+            "data": {
+              "type": "tm.Process",
+              "name": "Config por entidad (front/config.form.php)",
+              "description": "Pestaña Citas en Entidad: activar citas, citas sobre tareas, privacidad por defecto, herencia.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": "entity UPDATE",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "oc-threat-007",
+                  "title": "PLG-STRIDE-007: CSRF en la configuracion por entidad",
+                  "type": "Tampering",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "front/config.form.php modifica la configuracion de la entidad por POST. Un sitio externo podria intentar forzar a un administrador logueado a enviarlo (CSRF).",
+                  "mitigation": "config.html.twig incluye el token _glpi_csrf_token y setup.php declara el plugin csrf_compliant. En GLPI 11 el core valida el token en todo POST no stateless (CheckCsrfListener); un POST sin token valido se rechaza. En la linea 12.2.x se reemplazo por la validacion por headers del core de GLPI 12 (issue #43).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 7,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-008",
+                  "title": "PLG-STRIDE-008: Cambio de configuracion fuera de alcance",
+                  "type": "Elevation of privilege",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "Un usuario podria intentar cambiar la configuracion de citas de una entidad sobre la que no tiene derechos manipulando entities_id.",
+                  "mitigation": "config.form.php exige Session::checkRight('entity', UPDATE) y Session::haveAccessToEntity() sobre el entities_id recibido, que se castea a int. saveForEntity() solo persiste los cuatro campos conocidos, casteados a int, e ignora el resto del POST.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 8,
+                  "score": ""
+                }
+              ]
+            }
+          },
+          {
+            "position": {
+              "x": 800,
+              "y": 40
+            },
+            "size": {
+              "width": 240,
+              "height": 150
+            },
+            "attrs": {
+              "text": {
+                "text": "CiteNotification\n(evento opencitaseg_cite)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "process",
+            "zIndex": 7,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "fc5db08e-8f64-45bf-985f-c59fcc68819b"
+                },
+                {
+                  "group": "right",
+                  "id": "2c5a9a64-abfb-4731-a42a-2a34a99013c5"
+                },
+                {
+                  "group": "bottom",
+                  "id": "c198122d-f2ae-4119-83f4-109890fdc759"
+                },
+                {
+                  "group": "left",
+                  "id": "bff2a942-fb7c-4656-8306-e242609e67e8"
+                }
+              ]
+            },
+            "id": "oc-proc-notif",
+            "data": {
+              "type": "tm.Process",
+              "name": "CiteNotification",
+              "description": "Levanta el evento sobre Ticket/Change/Problem, resuelve el destinatario y completa los tags ##opencitaseg.*##.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": false,
+              "privilegeLevel": "proceso servidor",
+              "hasOpenThreats": false,
+              "threats": [
+                {
+                  "id": "oc-threat-004",
+                  "title": "PLG-STRIDE-004: Fuga de datos en la notificacion al autor de lo citado",
+                  "type": "Information disclosure",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "El evento opencitaseg_cite envia un correo al autor del seguimiento o tarea citados. El correo podria revelar contenido a alguien que ya no deberia verlo, o contenido privado.",
+                  "mitigation": "La plantilla solo incluye quien cito, la fecha, el titulo y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). addToRecipientsList descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. No se notifica la autocita. Riesgo residual: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su titulo. Al citar desde la edicion de un seguimiento se notifica solo si cambia lo citado; volver a citar el mismo item no reenvia el correo.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 4,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-005",
+                  "title": "PLG-STRIDE-005: Inyeccion de HTML en el cuerpo del correo",
+                  "type": "Tampering",
+                  "status": "Mitigated",
+                  "severity": "Low",
+                  "description": "##opencitaseg.citedby## toma el nombre del usuario que cita, que es dato de entrada (LDAP o alta manual). El reemplazo de tags de NotificationTemplate no escapa, por lo que un nombre con HTML podria inyectarse en el correo.",
+                  "mitigation": "CiteNotification::raiseForCite() escapa el nombre con htmlspecialchars() antes de levantar el evento. ##opencitaseg.quoteditem## sale del catalogo gettext del plugin (texto propio, no dato de usuario) y ##opencitaseg.citedate## de Html::convDateTime().",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 5,
+                  "score": ""
+                }
+              ]
+            }
+          },
+          {
+            "position": {
+              "x": 820,
+              "y": 400
+            },
+            "size": {
+              "width": 220,
+              "height": 110
+            },
+            "attrs": {
+              "text": {
+                "text": "Base de datos GLPI"
+              },
+              "topLine": {
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              },
+              "bottomLine": {
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "store",
+            "zIndex": 8,
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "c4e5d9ea-3741-455b-9123-f8f13d87f9eb"
+                },
+                {
+                  "group": "right",
+                  "id": "2fcfe452-6482-46aa-9f56-da55fcf93ad9"
+                },
+                {
+                  "group": "bottom",
+                  "id": "67ace28d-0619-455b-8dde-b32c2e9486cf"
+                },
+                {
+                  "group": "left",
+                  "id": "82ab66bf-c38e-44aa-87d2-e33fe9c46b6b"
+                }
+              ]
+            },
+            "id": "oc-store-db",
+            "data": {
+              "type": "tm.Store",
+              "name": "Base de datos GLPI",
+              "description": "glpi_itilfollowups, glpi_*tasks, glpi_plugin_opencitaseg_cites, glpi_plugin_opencitaseg_configs, glpi_queuednotifications.",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "isALog": false,
+              "storesCredentials": false,
+              "isEncrypted": false,
+              "storesInventory": false,
+              "hasOpenThreats": true,
+              "threats": [
+                {
+                  "id": "oc-threat-010",
+                  "title": "PLG-STRIDE-010: Registros de cita huerfanos y sin historico propio",
+                  "type": "Repudiation",
+                  "status": "Open",
+                  "severity": "Low",
+                  "description": "La tabla glpi_plugin_opencitaseg_cites no tiene historico propio y el plugin no registra un hook de purga: si se purga el seguimiento que cita o el citado, la fila queda huerfana.",
+                  "mitigation": "Riesgo aceptado: la autoria y la fecha quedan en el historico del seguimiento (core) y las filas huerfanas no exponen contenido. Mejora propuesta: registrar item_purge sobre ITILFollowup y las tareas para borrar las filas relacionadas. Desde #52, al citar desde la edicion la fila anterior del seguimiento se reemplaza (una cita por seguimiento), sin duplicados.",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 10,
+                  "score": ""
+                }
+              ]
+            }
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 9,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST seguimiento + referencia a lo citado",
+              "description": "Alta o edicion de un seguimiento: content (con el bloque de la cita), is_private, _quoted_followup_id, _quoted_itemtype, token CSRF.",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "protocol": "HTTPS",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "POST seguimiento + referencia a lo citado"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-user-hooks",
+            "source": {
+              "cell": "oc-actor-user"
+            },
+            "target": {
+              "cell": "oc-proc-hooks"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "GET itemtype / items_id",
+              "description": "Consulta de estado de citas para el objeto abierto.",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "protocol": "HTTPS",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "GET itemtype / items_id"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-user-ajax",
+            "source": {
+              "cell": "oc-actor-user"
+            },
+            "target": {
+              "cell": "oc-proc-ajax"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 11,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST configuracion de entidad",
+              "description": "entities_id, use_parent_config, is_active, is_active_tasks, default_private.",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "protocol": "HTTPS",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "POST configuracion de entidad"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-admin-config",
+            "source": {
+              "cell": "oc-actor-admin"
+            },
+            "target": {
+              "cell": "oc-proc-config"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 12,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Lectura del citado / alta de la cita",
+              "description": "loadQuotable(), canViewItem(), Cite::add().",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Lectura del citado / alta de la cita"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-hooks-db",
+            "source": {
+              "cell": "oc-proc-hooks"
+            },
+            "target": {
+              "cell": "oc-store-db"
+            },
+            "vertices": [
+              {
+                "x": 700,
+                "y": 330
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 13,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "raiseForCite()",
+              "description": "Seguimiento nuevo + item citado.",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "PHP",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "raiseForCite()"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-hooks-notif",
+            "source": {
+              "cell": "oc-proc-hooks"
+            },
+            "target": {
+              "cell": "oc-proc-notif"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 14,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Lectura de config resuelta",
+              "description": "resolveForItem() / resolveForEntity().",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Lectura de config resuelta"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-ajax-db",
+            "source": {
+              "cell": "oc-proc-ajax"
+            },
+            "target": {
+              "cell": "oc-store-db"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 15,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Alta / actualizacion de config",
+              "description": "saveForEntity().",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Alta / actualizacion de config"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-config-db",
+            "source": {
+              "cell": "oc-proc-config"
+            },
+            "target": {
+              "cell": "oc-store-db"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 16,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Encolado de la notificacion",
+              "description": "glpi_queuednotifications (via NotificationEvent::raiseEvent).",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SQL",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Encolado de la notificacion"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-notif-db",
+            "source": {
+              "cell": "oc-proc-notif"
+            },
+            "target": {
+              "cell": "oc-store-db"
+            },
+            "vertices": [
+              {
+                "x": 930,
+                "y": 300
+              }
+            ]
+          },
+          {
+            "shape": "flow",
+            "width": 200,
+            "height": 100,
+            "zIndex": 17,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Correo al autor de lo citado",
+              "description": "Enviado por la accion automatica queuednotification del core.",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "SMTP",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Correo al autor de lo citado"
+                  }
+                },
+                "position": 0.5
+              }
+            ],
+            "id": "oc-flow-notif-mail",
+            "source": {
+              "cell": "oc-proc-notif"
+            },
+            "target": {
+              "cell": "oc-actor-mail"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "width": 200,
+            "height": 100,
+            "zIndex": 18,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Limite 1: navegador -> aplicacion",
+              "description": "Frontera entre el cliente (citas.js) y GLPI.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "crossingFlows": [],
+              "containedElements": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Trust Boundary"
+                  }
+                }
+              }
+            ],
+            "id": "oc-tb-browser-app",
+            "source": {
+              "x": 290,
+              "y": 10
+            },
+            "target": {
+              "x": 290,
+              "y": 700
+            },
+            "vertices": [
+              {
+                "x": 310,
+                "y": 350
+              }
+            ]
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "width": 200,
+            "height": 100,
+            "zIndex": 19,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Limite 2: aplicacion -> base de datos",
+              "description": "Frontera entre la aplicacion y la base de datos.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "crossingFlows": [],
+              "containedElements": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Trust Boundary"
+                  }
+                }
+              }
+            ],
+            "id": "oc-tb-app-db",
+            "source": {
+              "x": 700,
+              "y": 380
+            },
+            "target": {
+              "x": 1100,
+              "y": 380
+            },
+            "vertices": [
+              {
+                "x": 900,
+                "y": 360
+              }
+            ]
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "width": 200,
+            "height": 100,
+            "zIndex": 20,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Limite 3: aplicacion -> correo saliente",
+              "description": "Frontera hacia el servidor de correo externo.",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "crossingFlows": [],
+              "containedElements": []
+            },
+            "labels": [
+              {
+                "attrs": {
+                  "label": {
+                    "text": "Trust Boundary"
+                  }
+                }
+              }
+            ],
+            "id": "oc-tb-app-mail",
+            "source": {
+              "x": 1150,
+              "y": 10
+            },
+            "target": {
+              "x": 1150,
+              "y": 230
+            },
+            "vertices": [
+              {
+                "x": 1170,
+                "y": 120
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 10
+  }
+}
