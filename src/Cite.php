@@ -122,18 +122,12 @@ class Cite extends CommonDBTM
             return null;
         }
 
-        if ($item instanceof ITILFollowup) {
-            $parentType = (string) $item->fields['itemtype'];
-            $parentId   = (int) $item->fields['items_id'];
-        } elseif ($item instanceof CommonITILTask) {
-            // GLPI 10 no expone $items_id como propiedad estatica en las
-            // tareas. La columna del padre se deriva del itemtype, que es lo
-            // que hace el core (ver CommonITILTask), y funciona igual en 11.
-            $parentType = $item->getItilObjectItemType();
-            $parentId   = (int) $item->fields[getForeignKeyFieldForItemType($parentType)];
-        } else {
+        $parent = self::parentOf($item, $item->fields);
+        if ($parent === null) {
             return null;
         }
+
+        [$parentType, $parentId] = $parent;
 
         return [
             'item'            => $item,
@@ -141,5 +135,39 @@ class Cite extends CommonDBTM
             'parent_id'       => $parentId,
             'is_private'      => (bool) ($item->fields['is_private'] ?? false),
         ];
+    }
+
+    /**
+     * Objeto ITIL padre de un seguimiento o una tarea, como [itemtype, id].
+     *
+     * $data son los campos de donde leerlo: $item->fields para un item ya
+     * guardado, o el input de un alta, que todavia no tiene fields.
+     *
+     * ITILFollowup guarda el padre en itemtype/items_id; las tareas, en una
+     * columna propia (tickets_id, changes_id, problems_id). En GLPI 10 las
+     * tareas no exponen $items_id como propiedad estatica, asi que la columna
+     * se deriva del itemtype, que es lo que hace el core (ver CommonITILTask).
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    public static function parentOf(CommonDBTM $item, array $data): ?array
+    {
+        if ($item instanceof ITILFollowup) {
+            $parentType = (string) ($data['itemtype'] ?? '');
+            $parentId   = (int) ($data['items_id'] ?? 0);
+        } elseif ($item instanceof CommonITILTask) {
+            $parentType = $item->getItilObjectItemType();
+            $parentId   = (int) ($data[getForeignKeyFieldForItemType($parentType)] ?? 0);
+        } else {
+            return null;
+        }
+
+        if ($parentType === '' || $parentId <= 0) {
+            return null;
+        }
+
+        return [$parentType, $parentId];
     }
 }

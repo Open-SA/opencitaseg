@@ -11,6 +11,7 @@ Allows quoting ITIL follow-ups and tasks in GLPI changes, problems and tickets w
 * Notifies the author of a follow-up when someone quotes it.
 * Maintains data integrity by securely linking source and target followups in the database.
 * Quotes tasks as well as follow-ups, on tickets, changes and problems.
+* Follow-ups and tasks can both quote: when replying, when adding a task, or while editing an existing one.
 * Per-entity configuration with inheritance from the root entity.
 * Each answer allows only one citation. If you add another one before saving, the previous citation will be replaced, but the text will be preserved.
 
@@ -51,7 +52,7 @@ A quote of a private follow-up or task is always forced to private, regardless o
 3. The new followup panel will open automatically, and the rich text editor will be populated with the cited text.
 4. Type your reply below the quote and click **Add**.
 
-You can also quote while editing an existing follow-up: the quote goes into the follow-up being edited instead of a new one. If the edited follow-up already had a quote, it is replaced.
+You can also quote while editing an existing follow-up or task, or from the new task panel: the quote goes into the item being edited (or the open new task form) instead of a new follow-up. If the item already had a quote, it is replaced.
 
 ## Permissions
 
