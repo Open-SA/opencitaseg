@@ -714,9 +714,14 @@ document.addEventListener("DOMContentLoaded", function () {
         // Solo el primer badge de .creator, el de creacion. El de "Ultima
         // actualizacion" trae al usuario que edito (users_id_editor), y en un
         // item sin autor terminaba citado como si lo hubiera escrito (#29).
+        //
+        // El nombre se toma del span del usuario y no del <a>: GLPI arma el
+        // link solo si quien mira tiene derecho de lectura sobre usuarios
+        // (CommonDBTM::getLink). Sin ese derecho el nombre va como texto y la
+        // cita salia como de una tarea automatica (#53).
         const autorNodo = elementoSeguimiento
           .querySelector(".creator > .badge")
-          ?.querySelector('span[id^="user_"] a, a[href*="user.form.php"]');
+          ?.querySelector('span[id^="user_"]');
         if (autorNodo && autorNodo.textContent.trim() !== "") {
           autorCita = autorNodo.textContent.trim();
         }
