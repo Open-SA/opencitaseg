@@ -124,7 +124,9 @@ final class CiteNotification
      */
     public static function addEvents(NotificationTarget $target): void
     {
-        $target->events[self::EVENT] = __('Quoted in a follow-up', 'opencitaseg');
+        // Lo que cita puede ser un seguimiento o una tarea (#54): la etiqueta,
+        // que tambien sale en el asunto (##ticket.action##), nombra los dos.
+        $target->events[self::EVENT] = __('Quoted in a follow-up or task', 'opencitaseg');
     }
 
     /**
