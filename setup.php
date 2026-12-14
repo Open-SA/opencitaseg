@@ -30,7 +30,7 @@
 
 use GlpiPlugin\Opencitaseg\CiteNotification;
 
-define('PLUGIN_OPENCITASEG_VERSION', '11.2.7');
+define('PLUGIN_OPENCITASEG_VERSION', '11.2.8');
 
 define("PLUGIN_OPENCITASEG_MIN_GLPI_VERSION", "11.0.0");
 
@@ -46,23 +46,14 @@ function plugin_init_opencitaseg(): void
 
     $PLUGIN_HOOKS['csrf_compliant']['opencitaseg'] = true;
 
-    $PLUGIN_HOOKS['item_add']['opencitaseg'] = [
-        'ITILFollowup' => 'plugin_opencitaseg_item_add',
-    ];
-
-    $PLUGIN_HOOKS['pre_item_add']['opencitaseg'] = [
-        'ITILFollowup' => 'plugin_opencitaseg_pre_item_add',
-    ];
-
-    // Citar desde la edicion de un seguimiento ya creado.
-    $PLUGIN_HOOKS['pre_item_update']['opencitaseg'] = [
-        'ITILFollowup' => 'plugin_opencitaseg_pre_item_update',
-    ];
-
-    $PLUGIN_HOOKS['item_update']['opencitaseg'] = [
-        'ITILFollowup' => 'plugin_opencitaseg_item_update',
-    ];
-
+    // Citan los seguimientos y, desde #54, las tareas: al crearlos y al
+    // editarlos (#52).
+    foreach (['ITILFollowup', 'TicketTask', 'ChangeTask', 'ProblemTask'] as $itemtype) {
+        $PLUGIN_HOOKS['pre_item_add']['opencitaseg'][$itemtype]    = 'plugin_opencitaseg_pre_item_add';
+        $PLUGIN_HOOKS['item_add']['opencitaseg'][$itemtype]        = 'plugin_opencitaseg_item_add';
+        $PLUGIN_HOOKS['pre_item_update']['opencitaseg'][$itemtype] = 'plugin_opencitaseg_pre_item_update';
+        $PLUGIN_HOOKS['item_update']['opencitaseg'][$itemtype]     = 'plugin_opencitaseg_item_update';
+    }
 
     Plugin::registerClass(\GlpiPlugin\Opencitaseg\Config::class, [
         'addtabon' => ['Entity'],
