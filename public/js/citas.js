@@ -27,7 +27,13 @@
  */
 
 document.addEventListener("DOMContentLoaded", function () {
-  const t = (msgid) => (window.OPENCITASEG_I18N || {})[msgid] || msgid;
+  // Textos traducidos en el servidor por ajax/isactive.php, con los overrides
+  // de files/_locales aplicados (#55). El diccionario estatico de
+  // public/js/locales queda como respaldo si la consulta falla o no trae el
+  // texto. Los botones se dibujan recien despues de esa consulta.
+  let etiquetasServidor = {};
+  const t = (msgid) =>
+    etiquetasServidor[msgid] || (window.OPENCITASEG_I18N || {})[msgid] || msgid;
 
   const TIPOS_CITABLES = [
     "ITILFollowup",
@@ -283,7 +289,11 @@ document.addEventListener("DOMContentLoaded", function () {
           itemtype === "ITILFollowup"
             ? t("Quote this followup")
             : t("Quote this task");
-        boton.innerHTML = '<i class="ti ti-quote"></i> ' + t("Quote");
+        // El texto va como nodo de texto: con los overrides (#55) lo carga un
+        // administrador y no tiene que poder meter HTML en el boton.
+        const icono = document.createElement("i");
+        icono.className = "ti ti-quote";
+        boton.append(icono, " " + t("Quote"));
 
         contenedorAcciones.insertBefore(boton, contenedorAcciones.firstChild);
       }
@@ -326,6 +336,9 @@ document.addEventListener("DOMContentLoaded", function () {
           tareas: data.active_tasks === true,
         };
         citaPrivadaPorDefecto = data.default_private === true;
+        if (data.labels && typeof data.labels === "object") {
+          etiquetasServidor = data.labels;
+        }
         inyectarBotones();
       })
       .catch(() => {
