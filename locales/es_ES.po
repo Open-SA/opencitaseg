@@ -83,8 +83,8 @@ msgstr "Las citas en tareas están habilitadas por herencia."
 msgid "Quotes on tasks are disabled through inheritance."
 msgstr "Las citas en tareas están deshabilitadas por herencia."
 
-msgid "Quoted in a follow-up"
-msgstr "Citado en un seguimiento"
+msgid "Quoted in a follow-up or task"
+msgstr "Citado en un seguimiento o una tarea"
 
 msgid "Author of the quoted follow-up or task"
 msgstr "Autor del seguimiento o la tarea citada"

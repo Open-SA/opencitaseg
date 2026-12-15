@@ -14,7 +14,7 @@ window.OPENCITASEG_I18N = {
   "Quote": "Citar",
   "Quote this followup": "Citar este seguimiento",
   "Quote this task": "Citar esta tarea",
-  "Quoted in a follow-up": "Citado en un seguimiento",
+  "Quoted in a follow-up or task": "Citado en un seguimiento o una tarea",
   "Quoted item": "Elemento citado",
   "Quotes on follow-ups are disabled through inheritance.": "Las citas en seguimientos están deshabilitadas por herencia.",
   "Quotes on follow-ups are enabled through inheritance.": "Las citas en seguimientos están habilitadas por herencia.",

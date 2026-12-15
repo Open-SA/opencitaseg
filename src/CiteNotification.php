@@ -49,7 +49,8 @@ use User;
  * Notificación "te citaron en un seguimiento".
  *
  * Avisa al autor de lo citado, sea un seguimiento o una tarea (TicketTask,
- * ChangeTask, ProblemTask). Lo que cita siempre es un seguimiento nuevo.
+ * ChangeTask, ProblemTask). Lo que cita es un seguimiento o, desde #54, una
+ * tarea.
  *
  * Modelo: el evento se levanta sobre el objeto ITIL padre (Ticket / Change /
  * Problem), no sobre el ITILFollowup, porque GLPI resuelve la clase de target
@@ -126,7 +127,9 @@ final class CiteNotification
      */
     public static function addEvents(NotificationTarget $target): void
     {
-        $target->events[self::EVENT] = __('Quoted in a follow-up', 'opencitaseg');
+        // Lo que cita puede ser un seguimiento o una tarea (#54): la etiqueta,
+        // que tambien sale en el asunto (##ticket.action##), nombra los dos.
+        $target->events[self::EVENT] = __('Quoted in a follow-up or task', 'opencitaseg');
     }
 
     /**
@@ -261,13 +264,14 @@ final class CiteNotification
     /**
      * Levanta el evento para el autor de lo citado.
      *
-     * @param ITILFollowup                 $source Seguimiento nuevo (el que cita)
+     * @param ITILFollowup|CommonITILTask  $source Seguimiento o tarea que cita (#54)
      * @param ITILFollowup|CommonITILTask  $quoted Seguimiento o tarea citada
      */
-    public static function raiseForCite(ITILFollowup $source, ITILFollowup|CommonITILTask $quoted): void
+    public static function raiseForCite(ITILFollowup|CommonITILTask $source, ITILFollowup|CommonITILTask $quoted): void
     {
-        // Fail-closed: no notificamos desde un seguimiento privado porque no
-        // podemos evaluar el derecho SEEPRIVATE en nombre del destinatario.
+        // Fail-closed: no notificamos desde un seguimiento o una tarea
+        // privados porque no podemos evaluar el derecho SEEPRIVATE en nombre
+        // del destinatario.
         if ((int) ($source->fields['is_private'] ?? 0) === 1) {
             return;
         }
@@ -285,13 +289,13 @@ final class CiteNotification
             return;
         }
 
-        $itemtype = $source->fields['itemtype'];
-        if (! in_array($itemtype, self::getSupportedItemtypes(), true)) {
+        $parent = Cite::parentOf($source, $source->fields);
+        if ($parent === null || ! in_array($parent[0], self::getSupportedItemtypes(), true)) {
             return;
         }
 
-        $mainItem = getItemForItemtype($itemtype);
-        if (! $mainItem instanceof CommonDBTM || ! $mainItem->getFromDB((int) $source->fields['items_id'])) {
+        $mainItem = getItemForItemtype($parent[0]);
+        if (! $mainItem instanceof CommonDBTM || ! $mainItem->getFromDB($parent[1])) {
             return;
         }
 
@@ -317,8 +321,8 @@ final class CiteNotification
                 'is_private'   => (int) ($source->fields['is_private'] ?? 0),
                 '_opencitaseg' => [
                     'citedby'    => $authorName,
-                    // date_mod y no date: al citar desde la edicion de un
-                    // seguimiento, date sigue siendo la de su alta.
+                    // date_mod y no date: al citar desde la edicion, date
+                    // sigue siendo la del alta.
                     'citedate'   => Html::convDateTime($source->fields['date_mod'] ?? $source->fields['date'] ?? null),
                     'quoteditem' => $quoted instanceof CommonITILTask ? 'task' : 'followup',
                 ],

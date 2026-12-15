@@ -43,3 +43,8 @@ msgstr ""
 #: hook.php public/js/citas.js
 msgid "Write your reply below the quote"
 msgstr ""
+
+#. Notification event label. The quoting item can be a follow-up or a task.
+#: src/CiteNotification.php
+msgid "Quoted in a follow-up or task"
+msgstr ""
