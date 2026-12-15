@@ -5,12 +5,13 @@
 > Ubicación de registro: `security/stride/` del repositorio `opencitaseg`.
 > Fecha de análisis: 02/12/2026 · Analista: Joaquín Etchegaray · Versión del plugin analizada: 12.2.2 (GLPI 12, línea 12.2.x)
 > Revisión: 11/12/2026 · Versión 12.2.4 · Cita desde la edición de un seguimiento (issue #52): PLG-STRIDE-002, 003, 004 y 010.
+> Revisión: 14/12/2026 · Versión 12.2.5 · Citar desde una tarea, al crearla o al editarla (issue #54): PLG-STRIDE-002, 003, 004 y 010.
 
 ---
 
 ## 1. Alcance y contexto de confianza
 
-Plugin GLPI que agrega un botón **Citar** a los seguimientos y tareas del timeline de Tickets, Cambios y Problemas. Al citar, el navegador arma un bloque con el texto del ítem citado dentro de un seguimiento nuevo o del seguimiento que se está editando (desde 12.2.4, issue #52); en servidor, el plugin valida la referencia, fuerza la privacidad si corresponde, registra la relación en `glpi_plugin_opencitaseg_cites` y notifica por correo al autor de lo citado. La activación se configura por entidad, con herencia.
+Plugin GLPI que agrega un botón **Citar** a los seguimientos y tareas del timeline de Tickets, Cambios y Problemas. Al citar, el navegador arma un bloque con el texto del ítem citado dentro de un seguimiento o una tarea, nuevos o en edición (seguimientos en edición desde issue #52; tareas desde 12.2.5, issue #54); en servidor, el plugin valida la referencia, fuerza la privacidad si corresponde, registra la relación en `glpi_plugin_opencitaseg_cites` y notifica por correo al autor de lo citado. La activación se configura por entidad, con herencia.
 
 Puntos clave del modelo:
 
@@ -26,12 +27,12 @@ Puntos clave del modelo:
 | Administrador de entidad | Entidad externa | Usuario con derecho `entity UPDATE` |
 | Autor de lo citado (correo) | Entidad externa | Destinatario de la notificación, vía el servidor de correo de GLPI |
 | **Límite 1** | Frontera de confianza | Navegador → aplicación (POST del seguimiento, GET a `ajax/isactive.php`, POST de configuración) |
-| Hooks `pre_item_add` / `item_add` / `pre_item_update` / `item_update` (`hook.php`) | Proceso | Validación de la referencia, privacidad forzada, alta o reemplazo de la cita |
+| Hooks `pre_item_add` / `item_add` / `pre_item_update` / `item_update` (`hook.php`) | Proceso | Sobre seguimientos y tareas (#54): validación de la referencia, privacidad forzada, alta o reemplazo de la cita |
 | `ajax/isactive.php` | Proceso | Estado de las citas para el objeto abierto |
 | Config por entidad (`front/config.form.php`) | Proceso | Activar citas, citas sobre tareas, privacidad por defecto, herencia |
 | `CiteNotification` | Proceso | Evento `opencitaseg_cite`, destinatario y tags `##opencitaseg.*##` |
 | **Límite 2** | Frontera de confianza | Aplicación → base de datos |
-| Base de datos GLPI | Almacén de datos | `glpi_itilfollowups`, `glpi_*tasks`, `glpi_plugin_opencitaseg_cites`, `glpi_plugin_opencitaseg_configs`, `glpi_queuednotifications` |
+| Base de datos GLPI | Almacén de datos | `glpi_itilfollowups`, `glpi_*tasks`, `glpi_plugin_opencitaseg_cites` (origen y destino como itemtype + id), `glpi_plugin_opencitaseg_configs`, `glpi_queuednotifications` |
 | **Límite 3** | Frontera de confianza | Aplicación → servidor de correo saliente |
 
 > El diagrama gráfico correspondiente se edita en OWASP Threat Dragon (`opencitaseg-threat-model.json`) y su exportación PNG (`opencitaseg-dfd.png`) se guarda en esta misma carpeta.
@@ -84,10 +85,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Media |
 | Impacto | Alto |
 | Riesgo resultante | **Bajo (mitigado)** |
-| Mitigación | `plugin_opencitaseg_pre_item_add()` fuerza `is_private = 1` en servidor cuando el ítem citado es privado. El checkbox que marca `citas.js` es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano. Verificado en GLPI 12.0.2 (ticket de prueba 2, cita de tarea privada → seguimiento privado y sin notificación). Al editar un seguimiento (issue #52), `plugin_opencitaseg_pre_item_update()` aplica el mismo forzado y además impide pasar a público un seguimiento cuyo contenido conserva una cita a un ítem privado: antes de #52, citar algo privado y destildar "Privado" al editar publicaba la cita. Verificado en GLPI 12.0.2 el 11/12/2026 (ticket 2, seguimiento 30: cita del 29 privado con el switch destildado → se guarda privado; nueva edición a público sin cita nueva → sigue privado). |
+| Mitigación | `plugin_opencitaseg_pre_item_add()` fuerza `is_private = 1` en servidor cuando el ítem citado es privado. El checkbox que marca `citas.js` es solo UX; el control real es el hook, y no se puede saltear enviando el POST a mano. Verificado en GLPI 12.0.2 (ticket de prueba 2, cita de tarea privada → seguimiento privado y sin notificación). Al editar un seguimiento (issue #52), `plugin_opencitaseg_pre_item_update()` aplica el mismo forzado y además impide pasar a público un seguimiento cuyo contenido conserva una cita a un ítem privado: antes de #52, citar algo privado y destildar "Privado" al editar publicaba la cita. Verificado en GLPI 12.0.2 el 11/12/2026 (ticket 2, seguimiento 30: cita del 29 privado con el switch destildado → se guarda privado; nueva edición a público sin cita nueva → sigue privado). Desde #54 las tareas también citan (al crearlas y al editarlas) y pasan por los mismos controles: `plugin_opencitaseg_pre_item_add()` / `plugin_opencitaseg_pre_item_update()` se registran también sobre `TicketTask`, `ChangeTask` y `ProblemTask`. Verificado en GLPI 11.0.11, línea 11.2.x, que comparte este código el 14/12/2026 (ticket 101, tarea 241: cita del seguimiento 20 privado con el switch destildado → se guarda privada; nueva edición a pública sin cita nueva → sigue privada). |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 |
+| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 / 14/12/2026 |
 
 ### PLG-STRIDE-003
 
@@ -100,10 +101,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Baja |
 | Impacto | Medio |
 | Riesgo resultante | **Bajo (mitigado)** |
-| Mitigación | `Cite::loadQuotable()` acepta solo `ITILFollowup`, `TicketTask`, `ChangeTask` y `ProblemTask` y castea el id a entero. `item_add` exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (`canViewItem()`) y que la configuración de la entidad lo admita (`isActiveForItem()` / `acceptsQuote()`). Si algo falla, no se registra la cita ni se notifica. Desde #52 el alta y la edición comparten `plugin_opencitaseg_validate_quote()`, que toma el objeto ITIL padre de la base (`$item->fields`) y no del input, y rechaza que un seguimiento se cite a sí mismo. |
+| Mitigación | `Cite::loadQuotable()` acepta solo `ITILFollowup`, `TicketTask`, `ChangeTask` y `ProblemTask` y castea el id a entero. `item_add` exige que el padre del citado sea el mismo objeto ITIL del seguimiento nuevo, que el usuario pueda ver el citado (`canViewItem()`) y que la configuración de la entidad lo admita (`isActiveForItem()` / `acceptsQuote()`). Si algo falla, no se registra la cita ni se notifica. Desde #52 el alta y la edición comparten `plugin_opencitaseg_validate_quote()`, que toma el objeto ITIL padre de la base (`$item->fields`) y no del input, y rechaza que un seguimiento se cite a sí mismo. Desde #54 la validación (`plugin_opencitaseg_validate_quote()`) cubre también a las tareas como origen: el objeto ITIL padre sale de `Cite::parentOf()` sobre lo guardado en la base, y una tarea no puede citarse a sí misma. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 |
+| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 / 14/12/2026 |
 
 ### PLG-STRIDE-004
 
@@ -116,10 +117,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Baja |
 | Impacto | Bajo |
 | Riesgo resultante | **Bajo** |
-| Mitigación | La plantilla solo incluye quién citó, la fecha, el título y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). `addToRecipientsList()` descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. La autocita no se notifica. Riesgo residual aceptado: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su título. Al citar desde la edición de un seguimiento (#52) se notifica solo si cambia lo citado; volver a citar el mismo ítem no reenvía el correo. |
+| Mitigación | La plantilla solo incluye quién citó, la fecha, el título y la URL del objeto ITIL; no incluye el texto citado ni el del seguimiento nuevo. Fail-closed: si el seguimiento que cita es privado no se notifica (y al citar algo privado el seguimiento queda privado, ver PLG-STRIDE-002). `addToRecipientsList()` descarta usuarios inactivos, borrados, fuera de vigencia o sin perfil en la entidad. La autocita no se notifica. Riesgo residual aceptado: un destinatario con perfil en la entidad pero sin visibilidad sobre ese ticket puede conocer su título. Al citar desde la edición de un seguimiento (#52) se notifica solo si cambia lo citado; volver a citar el mismo ítem no reenvía el correo. Desde #54 la notificación también se levanta cuando cita una tarea, con el mismo fail-closed: si la tarea que cita es privada no se notifica. Verificado en GLPI 11.0.11 el 14/12/2026: las tareas 242 y 243 de glpi citando la tarea 240 de tech encolaron "glpi quoted one of your tasks" solo para tech. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 |
+| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 / 14/12/2026 |
 
 ### PLG-STRIDE-005
 
@@ -212,10 +213,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Media |
 | Impacto | Bajo |
 | Riesgo resultante | **Bajo** |
-| Mitigación | Riesgo aceptado: la autoría y la fecha quedan en el histórico del seguimiento (core) y las filas huérfanas no exponen contenido. Mejora propuesta: registrar `item_purge` sobre `ITILFollowup` y las tareas para borrar las filas relacionadas. Desde #52, al citar desde la edición la fila anterior del seguimiento se reemplaza (una cita por seguimiento), sin duplicados. |
+| Mitigación | Riesgo aceptado: la autoría y la fecha quedan en el histórico del seguimiento (core) y las filas huérfanas no exponen contenido. Mejora propuesta: registrar `item_purge` sobre `ITILFollowup` y las tareas para borrar las filas relacionadas. Desde #52, al citar desde la edición la fila anterior del seguimiento se reemplaza (una cita por seguimiento), sin duplicados. Desde #54 el origen se registra como `itemtype_source` + `items_id_source` (la migración renombra `itilfollowups_id_source` y marca las filas existentes como `ITILFollowup`). |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Aceptado (mejora propuesta) |
-| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 |
+| Fecha de identificación / revisión | 02/12/2026 / 11/12/2026 / 14/12/2026 |
 
 ## 5. Anexo 2 — Checklist de auditoría (para `opencitaseg`)
 
@@ -233,7 +234,7 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Los formularios propios están protegidos contra CSRF. | Sí (validación del core por headers del navegador, ver PLG-STRIDE-007) |
 | No quedan funciones de depuración o bypass de autenticación en la versión publicada. | Sí |
 | Las amenazas de riesgo Medio/Alto tienen mitigación documentada, responsable y estado. | Sí |
-| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis inicial sobre 12.2.2, incluye la notificación al citar tareas, issue #41; revisión 11/12/2026 por la cita desde la edición de un seguimiento, issue #52) |
+| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis inicial sobre 12.2.2, incluye la notificación al citar tareas, issue #41; revisión 11/12/2026 por la cita desde la edición de un seguimiento, issue #52; revisión 14/12/2026 por la cita desde tareas, issue #54) |
 
 ---
 *Este documento constituye la evidencia de aplicación del procedimiento STRIDE sobre el plugin `opencitaseg` para la auditoría A.8.25. Complementa la evidencia de análisis automatizado (SonarQube + Psalm) del control A.8.29.*

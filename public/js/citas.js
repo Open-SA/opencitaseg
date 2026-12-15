@@ -40,8 +40,15 @@ document.addEventListener("DOMContentLoaded", function () {
     (tipo) => `.timeline-item[data-itemtype="${tipo}"]`,
   ).join(", ");
 
-  const SELECTOR_EDICION_SEGUIMIENTO =
-    '.timeline-item[data-itemtype="ITILFollowup"] .edit-content';
+  // Formularios donde se puede citar: la edicion de un seguimiento o una tarea
+  // (#52, #54) y los paneles de seguimiento o tarea nuevos (#54).
+  const SELECTOR_EDICION = TIPOS_CITABLES.map(
+    (tipo) => `.timeline-item[data-itemtype="${tipo}"] .edit-content`,
+  ).join(", ");
+
+  const SELECTOR_PANELES_NUEVOS = TIPOS_CITABLES.map(
+    (tipo) => `#new-${tipo}-block`,
+  ).join(", ");
 
   // Colores del bloque de cita segun lo citado. Van inline para que se vean
   // en mails y PDF, donde citas.css no se carga; en el timeline los pisa la
@@ -352,8 +359,8 @@ document.addEventListener("DOMContentLoaded", function () {
   // borrador. Ya no aplica: quitarCitasDelEditor() saca solo los bloques del
   // plugin y el texto escrito se conserva, que es el comportamiento nativo de
   // GLPI para el borrador.
-  function descartarCitaPendiente() {
-    const form = document.querySelector("#new-ITILFollowup-block form");
+  function descartarCitaPendiente(panel) {
+    const form = panel.querySelector("form");
     if (!form) return;
 
     form
@@ -373,8 +380,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   document.body.addEventListener("hidden.bs.collapse", function (e) {
-    if (e.target?.id === "new-ITILFollowup-block") {
-      descartarCitaPendiente();
+    if (e.target?.matches?.(SELECTOR_PANELES_NUEVOS)) {
+      descartarCitaPendiente(e.target);
     }
   });
 
@@ -387,8 +394,8 @@ document.addEventListener("DOMContentLoaded", function () {
     function (e) {
       const form = e.target;
       if (
-        !form.closest?.("#new-ITILFollowup-block") &&
-        !form.closest?.(SELECTOR_EDICION_SEGUIMIENTO)
+        !form.closest?.(SELECTOR_PANELES_NUEVOS) &&
+        !form.closest?.(SELECTOR_EDICION)
       )
         return;
       // Desde la edicion, "Eliminar permanentemente" tambien hace submit del
@@ -455,13 +462,19 @@ document.addEventListener("DOMContentLoaded", function () {
   //
   // Si no existe ni el panel, GLPI no ofrece responder y no hay nada que
   // esperar.
-  function esperarFormulario(onReady, onTimeout, intentosRestantes = 50) {
-    if (!document.getElementById("new-ITILFollowup-block")) {
+  function esperarFormulario(
+    idPanel,
+    onReady,
+    onTimeout,
+    intentosRestantes = 50,
+  ) {
+    const panel = document.getElementById(idPanel);
+    if (!panel) {
       onTimeout();
       return;
     }
 
-    const form = document.querySelector("#new-ITILFollowup-block form");
+    const form = panel.querySelector("form");
     if (form) {
       onReady(form);
       return;
@@ -473,7 +486,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     setTimeout(
-      () => esperarFormulario(onReady, onTimeout, intentosRestantes - 1),
+      () =>
+        esperarFormulario(idPanel, onReady, onTimeout, intentosRestantes - 1),
       100,
     );
   }
@@ -520,7 +534,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (hidden) hidden.value = debePrivado ? "1" : "0";
   }
 
-  // Seguimiento que se esta editando en el timeline (#52).
+  // Seguimiento o tarea que se esta editando en el timeline (#52, #54).
   //
   // Al tocar Editar, GLPI carga el formulario por AJAX dentro del
   // .edit-content del mismo timeline-item, le esconde los botones y muestra su
@@ -530,9 +544,7 @@ document.addEventListener("DOMContentLoaded", function () {
   // Mientras se edita, GLPI esconde tambien el boton Responder, pero el
   // click() por JS lo abria igual: por eso la cita terminaba en un seguimiento
   // nuevo en lugar del que se estaba editando.
-  //
-  // Solo cuentan los seguimientos: lo que cita siempre es un seguimiento.
-  let ultimoSeguimientoEditado = null;
+  let ultimoItemEditado = null;
 
   document.addEventListener(
     "click",
@@ -540,10 +552,8 @@ document.addEventListener("DOMContentLoaded", function () {
       const editar = e.target.closest?.(".edit-timeline-item");
       if (!editar) return;
 
-      const item = editar.closest(
-        '.timeline-item[data-itemtype="ITILFollowup"]',
-      );
-      if (item) ultimoSeguimientoEditado = item;
+      const item = editar.closest(SELECTOR_CITABLES);
+      if (item) ultimoItemEditado = item;
     },
     true,
   );
@@ -553,14 +563,12 @@ document.addEventListener("DOMContentLoaded", function () {
     return cerrar !== null && !cerrar.classList.contains("d-none");
   }
 
-  // Con mas de un seguimiento abierto en edicion, el destino es el del ultimo
-  // editor que tuvo el foco y, si no, el ultimo que se abrio.
-  function seguimientoEnEdicion() {
-    const abiertos = [
-      ...document.querySelectorAll(
-        '.timeline-item[data-itemtype="ITILFollowup"]',
-      ),
-    ].filter(estaEnEdicion);
+  // Con mas de un item abierto en edicion, el destino es el del ultimo editor
+  // que tuvo el foco y, si no, el ultimo que se abrio.
+  function itemEnEdicion() {
+    const abiertos = [...document.querySelectorAll(SELECTOR_CITABLES)].filter(
+      estaEnEdicion,
+    );
 
     if (abiertos.length === 0) return null;
 
@@ -568,8 +576,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const conFoco = activo?.getElement?.()?.closest?.(".timeline-item");
     if (conFoco && abiertos.includes(conFoco)) return conFoco;
 
-    if (abiertos.includes(ultimoSeguimientoEditado)) {
-      return ultimoSeguimientoEditado;
+    if (abiertos.includes(ultimoItemEditado)) {
+      return ultimoItemEditado;
     }
 
     return abiertos[abiertos.length - 1];
@@ -662,11 +670,23 @@ document.addEventListener("DOMContentLoaded", function () {
       ? elementoCitado.querySelector(".is-private") !== null
       : false;
 
-    const itemEdicion = seguimientoEnEdicion();
+    const itemEdicion = itemEnEdicion();
     const esEdicion = itemEdicion !== null;
 
+    // Sin edicion abierta, la cita va al panel de tarea nueva si es el que
+    // esta abierto (#54) y, si no, como siempre, al de seguimiento nuevo.
+    // GLPI muestra un solo panel nuevo a la vez (comparten data-bs-parent).
+    const panelTareaAbierto = [
+      ...document.querySelectorAll(SELECTOR_PANELES_NUEVOS),
+    ].find(
+      (panel) =>
+        panel.id !== "new-ITILFollowup-block" &&
+        panel.classList.contains("show"),
+    );
+    const idPanel = panelTareaAbierto?.id ?? "new-ITILFollowup-block";
+
     const insertarCita = () =>
-      esperarFormulario(insertarEnFormulario, liberarGuard);
+      esperarFormulario(idPanel, insertarEnFormulario, liberarGuard);
 
     const insertarEnFormulario = (formularioRespuesta) => {
       aplicarPrivacidadPorDefecto(
@@ -788,10 +808,10 @@ document.addEventListener("DOMContentLoaded", function () {
     };
 
     if (esEdicion) {
-      // Un seguimiento no se cita a si mismo. GLPI ya le esconde los botones
-      // al que se esta editando; esto cubre lo que quede en el DOM.
+      // Un item no se cita a si mismo. GLPI ya le esconde los botones al que
+      // se esta editando; esto cubre lo que quede en el DOM.
       if (
-        itemtypeCitado === "ITILFollowup" &&
+        itemtypeCitado === itemEdicion.dataset.itemtype &&
         idSeguimiento === itemEdicion.dataset.itemsId
       ) {
         liberarGuard();
@@ -803,7 +823,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const panelSeguimiento = document.getElementById("new-ITILFollowup-block");
-    if (panelSeguimiento && !panelSeguimiento.classList.contains("show")) {
+    if (
+      !panelTareaAbierto &&
+      panelSeguimiento &&
+      !panelSeguimiento.classList.contains("show")
+    ) {
       const btnToggle = document.querySelector(
         '[data-bs-target="#new-ITILFollowup-block"]',
       );

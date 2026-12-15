@@ -14,7 +14,7 @@ window.OPENCITASEG_I18N = {
   "Quote": "引用",
   "Quote this followup": "この回答を引用",
   "Quote this task": "このタスクを引用",
-  "Quoted in a follow-up": "フォローアップで引用されました",
+  "Quoted in a follow-up or task": "フォローアップまたはタスクで引用されました",
   "Quoted item": "引用された項目",
   "Quotes on follow-ups are disabled through inheritance.": "回答での引用は継承により無効です。",
   "Quotes on follow-ups are enabled through inheritance.": "回答での引用は継承により有効です。",
