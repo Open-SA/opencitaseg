@@ -6,12 +6,13 @@
 > Fecha de análisis: 11/12/2026 · Analista: Joaquín Etchegaray · Versión del plugin analizada: 11.2.7 (GLPI 11, línea 11.2.x)
 > Adaptado del modelado de la línea 12.2.x (análisis 02/12/2026, revisión 11/12/2026). Las dos líneas comparten la misma lógica; la diferencia que afecta al modelo es el CSRF de la configuración (PLG-STRIDE-007).
 > Revisión: 14/12/2026 · Versión 11.2.8 · Citar desde una tarea, al crearla o al editarla (issue #54): PLG-STRIDE-002, 003, 004 y 010.
+> Revisión: 16/12/2026 · Versión 11.2.9 · Cita de texto seleccionado, port de la 11.3.0 sin tickets vinculados (issue #56): PLG-STRIDE-001, 006, 008, 009 y nueva PLG-STRIDE-011.
 
 ---
 
 ## 1. Alcance y contexto de confianza
 
-Plugin GLPI que agrega un botón **Citar** a los seguimientos y tareas del timeline de Tickets, Cambios y Problemas. Al citar, el navegador arma un bloque con el texto del ítem citado dentro de un seguimiento o una tarea, nuevos o en edición (seguimientos en edición desde issue #52; tareas desde 11.2.8, issue #54); en servidor, el plugin valida la referencia, fuerza la privacidad si corresponde, registra la relación en `glpi_plugin_opencitaseg_cites` y notifica por correo al autor de lo citado. La activación se configura por entidad, con herencia.
+Plugin GLPI que agrega un botón **Citar** a los seguimientos y tareas del timeline de Tickets, Cambios y Problemas. Al citar, el navegador arma un bloque con el texto del ítem citado, completo o solo el fragmento que el usuario seleccionó (desde 11.2.9, issue #56), dentro de un seguimiento o una tarea, nuevos o en edición (seguimientos en edición desde issue #52; tareas desde 11.2.8, issue #54); en servidor, el plugin valida la referencia, fuerza la privacidad si corresponde, registra la relación en `glpi_plugin_opencitaseg_cites` y notifica por correo al autor de lo citado. La activación se configura por entidad, con herencia.
 
 Puntos clave del modelo:
 
@@ -23,13 +24,13 @@ Puntos clave del modelo:
 
 | Elemento | Tipo | Detalle |
 | --- | --- | --- |
-| Usuario GLPI (navegador) | Entidad externa | Técnico o solicitante con sesión; usa el botón Citar (`citas.js`) |
+| Usuario GLPI (navegador) | Entidad externa | Técnico o solicitante con sesión; usa el botón Citar o el botón flotante sobre el texto seleccionado (`citas.js`, #56) |
 | Administrador de entidad | Entidad externa | Usuario con derecho `entity UPDATE` |
 | Autor de lo citado (correo) | Entidad externa | Destinatario de la notificación, vía el servidor de correo de GLPI |
 | **Límite 1** | Frontera de confianza | Navegador → aplicación (POST del seguimiento, GET a `ajax/isactive.php`, POST de configuración) |
 | Hooks `pre_item_add` / `item_add` / `pre_item_update` / `item_update` (`hook.php`) | Proceso | Sobre seguimientos y tareas (#54): validación de la referencia, privacidad forzada, alta o reemplazo de la cita |
-| `ajax/isactive.php` | Proceso | Estado de las citas para el objeto abierto |
-| Config por entidad (`front/config.form.php`) | Proceso | Activar citas, citas sobre tareas, privacidad por defecto, herencia |
+| `ajax/isactive.php` | Proceso | Estado de las citas para el objeto abierto (seguimientos, tareas y texto seleccionado) y etiquetas traducidas |
+| Config por entidad (`front/config.form.php`) | Proceso | Activar citas, citas sobre tareas, citas de texto seleccionado (#56), privacidad por defecto, herencia |
 | `CiteNotification` | Proceso | Evento `opencitaseg_cite`, destinatario y tags `##opencitaseg.*##` |
 | **Límite 2** | Frontera de confianza | Aplicación → base de datos |
 | Base de datos GLPI | Almacén de datos | `glpi_itilfollowups`, `glpi_*tasks`, `glpi_plugin_opencitaseg_cites` (origen y destino como itemtype + id), `glpi_plugin_opencitaseg_configs`, `glpi_queuednotifications` |
@@ -43,7 +44,7 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 
 | Componente | S | T | R | I | D | E |
 | --- | --- | --- | --- | --- | --- | --- |
-| Botón Citar + POST del seguimiento (`citas.js`) | ✔ | ✔ | — | — | — | — |
+| Botón Citar, botón flotante de selección + POST del seguimiento (`citas.js`) | ✔ | ✔ | — | — | — | — |
 | Hooks `pre_item_add` / `item_add` / `pre_item_update` / `item_update` | — | — | — | ✔ | — | ✔ |
 | Registro de citas (`glpi_plugin_opencitaseg_cites`) | — | — | ✔ | — | — | — |
 | Notificación (`CiteNotification`) | — | ✔ | — | ✔ | — | — |
@@ -51,7 +52,7 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | `ajax/isactive.php` | — | — | — | ✔ | — | — |
 
 **Justificación de categorías no aplicables (—):**
-- **Spoofing (S) fuera del contenido de la cita:** la identidad del usuario la resuelve la sesión GLPI; el autor del seguimiento y de la cita se toman del core, no del input. El único punto de suplantación es el texto visible de la cita (PLG-STRIDE-001).
+- **Spoofing (S) fuera del contenido de la cita:** la identidad del usuario la resuelve la sesión GLPI; el autor del seguimiento y de la cita se toman del core, no del input. Los únicos puntos de suplantación son el texto visible de la cita (PLG-STRIDE-001) y el recorte de un fragmento seleccionado (PLG-STRIDE-011).
 - **Repudiation (R) en hooks, notificación y configuración:** el seguimiento que cita queda en el histórico de GLPI con su autor; la configuración es un `CommonDBTM` del plugin y la notificación queda registrada en la cola del core.
 - **Denial of Service (D):** los hooks solo trabajan cuando el POST trae `_quoted_followup_id` o, al editar, cuando se pasa a público un seguimiento con citas guardadas, y hacen lecturas puntuales por clave; `resolveForEntity()` recorre la jerarquía con un tope de 50 niveles y cachea el resultado por request; `ajax/isactive.php` es una consulta liviana por carga de ticket.
 - **Elevation of privilege (E) en la notificación:** el destinatario sale del ítem citado, que ya fue validado (PLG-STRIDE-003); no hay forma de elegirlo desde el input.
@@ -69,10 +70,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Baja |
 | Impacto | Medio |
 | Riesgo resultante | **Bajo** |
-| Mitigación | Riesgo aceptado: el registro en `glpi_plugin_opencitaseg_cites` apunta al ítem real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (`pre_item_add`) a partir del ítem citado, descartando el HTML enviado por el cliente. |
+| Mitigación | Riesgo aceptado: el registro en `glpi_plugin_opencitaseg_cites` apunta al ítem real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (`pre_item_add`) a partir del ítem citado, descartando el HTML enviado por el cliente. Desde #56 también se cita un fragmento seleccionado: el bloque lo sigue armando el cliente y aplica el mismo riesgo aceptado; el recorte en sí se trata en PLG-STRIDE-011. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Aceptado (mejora propuesta) |
-| Fecha de identificación / revisión | 11/12/2026 |
+| Fecha de identificación / revisión | 11/12/2026 / 16/12/2026 |
 
 ### PLG-STRIDE-002
 
@@ -145,14 +146,14 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | ID | PLG-STRIDE-006 |
 | Componente afectado | `citas.js` — armado de la cita en el editor |
 | Categoría STRIDE | T (Tampering) |
-| Descripción de la amenaza | `citas.js` copia el HTML del ítem citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o un nombre malicioso podría terminar ejecutando script al mostrarse la cita. |
+| Descripción de la amenaza | `citas.js` copia el HTML del ítem citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o un nombre malicioso podría terminar ejecutando script al mostrarse la cita. Desde #56 el contenido puede ser un fragmento de la selección del usuario (`Range.cloneContents()`) y las etiquetas de los botones pueden venir de overrides de traducción cargados por un administrador (#55). |
 | Probabilidad | Baja |
 | Impacto | Medio |
 | Riesgo resultante | **Bajo (mitigado)** |
-| Mitigación | El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con `escaparHtml()`; el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta. |
+| Mitigación | El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con `escaparHtml()`; el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta. El fragmento seleccionado (#56) sale del mismo DOM ya saneado del timeline: `cloneContents()` no crea marcado nuevo, los contenedores de listas y tablas que se reconstruyen son copias superficiales de elementos existentes, y el resultado pasa por `podarCitasAnidadas()`, que lo parsea con `DOMParser` en un documento inerte. Los textos del botón Citar y del botón flotante se insertan como nodos de texto, no con `innerHTML`. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 11/12/2026 |
+| Fecha de identificación / revisión | 11/12/2026 / 16/12/2026 |
 
 ### PLG-STRIDE-007
 
@@ -181,10 +182,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Baja |
 | Impacto | Medio |
 | Riesgo resultante | **Bajo (mitigado)** |
-| Mitigación | `config.form.php` exige `Session::checkRight('entity', UPDATE)` y `Session::haveAccessToEntity()` sobre el `entities_id` recibido, que se castea a entero. `saveForEntity()` solo persiste los cuatro campos conocidos, casteados a entero, e ignora el resto del POST. |
+| Mitigación | `config.form.php` exige `Session::checkRight('entity', UPDATE)` y `Session::haveAccessToEntity()` sobre el `entities_id` recibido, que se castea a entero. `saveForEntity()` solo persiste los cinco campos conocidos (`is_active_selection` desde #56), casteados a entero, e ignora el resto del POST. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 11/12/2026 |
+| Fecha de identificación / revisión | 11/12/2026 / 16/12/2026 |
 
 ### PLG-STRIDE-009
 
@@ -197,10 +198,10 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Probabilidad | Baja |
 | Impacto | Bajo |
 | Riesgo resultante | **Bajo (mitigado)** |
-| Mitigación | Requiere sesión (`Session::checkLoginUser()`), acepta solo `Ticket`, `Change` y `Problem` con id entero positivo, y `Config::resolveForItem()` devuelve `null` si el usuario no puede leer el objeto (`can(READ)`). La respuesta son tres booleanos sin datos del objeto. |
+| Mitigación | Requiere sesión (`Session::checkLoginUser()`), acepta solo `Ticket`, `Change` y `Problem` con id entero positivo, y `Config::resolveForItem()` devuelve `null` si el usuario no puede leer el objeto (`can(READ)`). La respuesta son cuatro booleanos (`active_selection` desde #56) y las etiquetas traducidas del catálogo del plugin (#55), sin datos del objeto. |
 | Responsable | Equipo de desarrollo GLPI |
 | Estado | Mitigado |
-| Fecha de identificación / revisión | 11/12/2026 |
+| Fecha de identificación / revisión | 11/12/2026 / 16/12/2026 |
 
 ### PLG-STRIDE-010
 
@@ -218,6 +219,22 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Estado | Aceptado (mejora propuesta) |
 | Fecha de identificación / revisión | 11/12/2026 / 14/12/2026 |
 
+### PLG-STRIDE-011
+
+| Campo | Descripción |
+| --- | --- |
+| ID | PLG-STRIDE-011 |
+| Componente afectado | `citas.js` — cita de texto seleccionado (botón flotante, issue #56) |
+| Categoría STRIDE | S (Spoofing) |
+| Descripción de la amenaza | Con la cita de texto seleccionado un usuario puede citar solo una parte de un seguimiento o una tarea y cambiarle el sentido, o seleccionar texto de una cita anidada y atribuírselo al seguimiento que la contiene en lugar de a su autor original. |
+| Probabilidad | Baja |
+| Impacto | Medio |
+| Riesgo resultante | **Bajo** |
+| Mitigación | Riesgo aceptado: la etiqueta marca el recorte ("Citando a X (fragmento)") y el enlace navega al ítem completo. Si la selección cae dentro de una cita anidada, `citas.js` resuelve el original por el enlace del encabezado de esa cita y cita al original; si no puede resolverlo (original filtrado o fuera de la timeline) no ofrece el botón, para no atribuir el texto a otro autor. Una selección que abarca más de un ítem tampoco se ofrece. En servidor la referencia pasa por las mismas validaciones que la cita completa (PLG-STRIDE-002 y PLG-STRIDE-003). La entidad puede apagar la función con `is_active_selection` sin afectar el botón Citar. Verificado en GLPI 11.0.11 el 16/12/2026 (MR !83). |
+| Responsable | Equipo de desarrollo GLPI |
+| Estado | Aceptado |
+| Fecha de identificación / revisión | 16/12/2026 |
+
 ## 5. Anexo 2 — Checklist de auditoría (para `opencitaseg`)
 
 | Verificación | Cumple (Sí/No/N-A) |
@@ -234,7 +251,7 @@ Categorías marcadas como relevantes (✔), evaluadas y no aplicables (—). Cad
 | Los formularios propios están protegidos contra CSRF. | Sí (token `_glpi_csrf_token` validado por el core, ver PLG-STRIDE-007) |
 | No quedan funciones de depuración o bypass de autenticación en la versión publicada. | Sí |
 | Las amenazas de riesgo Medio/Alto tienen mitigación documentada, responsable y estado. | Sí |
-| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis de la línea 11.2.x sobre 11.2.7, adaptado del de 12.2.x; incluye la notificación al citar tareas, issue #41, y la cita desde la edición de un seguimiento, issue #52; revisión 14/12/2026 por la cita desde tareas, issue #54) |
+| El modelo de amenazas fue revisado en la última modificación arquitectónica. | Sí (análisis de la línea 11.2.x sobre 11.2.7, adaptado del de 12.2.x; incluye la notificación al citar tareas, issue #41, y la cita desde la edición de un seguimiento, issue #52; revisión 14/12/2026 por la cita desde tareas, issue #54; revisión 16/12/2026 por la cita de texto seleccionado, issue #56) |
 
 ---
 *Este documento constituye la evidencia de aplicación del procedimiento STRIDE sobre el plugin `opencitaseg` para la auditoría A.8.25. Complementa la evidencia de análisis automatizado (SonarQube + Psalm) del control A.8.29.*
