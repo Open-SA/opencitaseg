@@ -49,6 +49,11 @@
          <download_url>https://github.com/Open-SA/opencitaseg/releases/download/12.2.1/opencitaseg-12.2.1.tar.gz</download_url>
       </version>
       <version>
+         <num>11.2.9</num>
+         <compatibility>~11.0.0</compatibility>
+         <download_url>https://github.com/Open-SA/opencitaseg/releases/download/11.2.9/opencitaseg-11.2.9.tar.gz</download_url>
+      </version>
+      <version>
          <num>11.2.8</num>
          <compatibility>~11.0.0</compatibility>
          <download_url>https://github.com/Open-SA/opencitaseg/releases/download/11.2.8/opencitaseg-11.2.8.tar.gz</download_url>
