@@ -50,7 +50,7 @@ class Config extends CommonDBTM
     }
 
     /**
-     * @return array{is_active: bool, default_private: bool}
+     * @return array{is_active: bool, is_active_tasks: bool, is_active_selection: bool, default_private: bool}
      */
     public static function resolveForEntity(int $entities_id): array
     {
@@ -58,7 +58,12 @@ class Config extends CommonDBTM
             return self::$resolved[$entities_id];
         }
 
-        $result  = ['is_active' => true, 'is_active_tasks' => true, 'default_private' => false];
+        $result = [
+            'is_active'           => true,
+            'is_active_tasks'     => true,
+            'is_active_selection' => true,
+            'default_private'     => false,
+        ];
         $current = $entities_id;
 
         for ($depth = 0; $depth < 50; $depth++) {
@@ -67,9 +72,13 @@ class Config extends CommonDBTM
             if ($config->getFromDBByCrit(['entities_id' => $current])) {
                 if ($current === 0 || ! (int) $config->fields['use_parent_config']) {
                     $result = [
-                        'is_active'       => (bool) $config->fields['is_active'],
-                        'is_active_tasks' => (bool) $config->fields['is_active_tasks'],
-                        'default_private' => (bool) $config->fields['default_private'],
+                        'is_active'           => (bool) $config->fields['is_active'],
+                        'is_active_tasks'     => (bool) $config->fields['is_active_tasks'],
+                        // El ?? cubre el lapso entre desplegar el codigo y
+                        // correr la actualizacion del plugin, que es la que
+                        // agrega la columna.
+                        'is_active_selection' => (bool) ($config->fields['is_active_selection'] ?? true),
+                        'default_private'     => (bool) $config->fields['default_private'],
                     ];
                     break;
                 }
@@ -93,7 +102,7 @@ class Config extends CommonDBTM
     }
 
     /**
-     * @return array{is_active: bool, default_private: bool, accepts_quotes: bool}|null
+     * @return array{is_active: bool, default_private: bool, accepts_quotes: bool, is_active_tasks: bool, is_active_selection: bool}|null
      *         null si el usuario no puede leer el objeto ITIL.
      */
     public static function resolveForItem(string $itemtype, int $items_id): ?array
@@ -119,6 +128,7 @@ class Config extends CommonDBTM
             'default_private' => $config['default_private'],
             'accepts_quotes'  => ! in_array((int) $item->fields['status'], $bloqueados, true),
             'is_active_tasks' => $config['is_active_tasks'],
+            'is_active_selection' => $config['is_active_selection'],
         ];
     }
 
@@ -157,10 +167,12 @@ class Config extends CommonDBTM
             $data['is_active']       = $existe ? (int) $config->fields['is_active'] : 1;
             $data['is_active_tasks'] = $existe ? (int) $config->fields['is_active_tasks'] : 1;
             $data['default_private'] = $existe ? (int) $config->fields['default_private'] : 0;
+            $data['is_active_selection'] = $existe ? (int) ($config->fields['is_active_selection'] ?? 1) : 1;
         } else {
             $data['is_active']       = (int) ($input['is_active'] ?? 0);
             $data['default_private'] = (int) ($input['default_private'] ?? 0);
             $data['is_active_tasks'] = (int) ($input['is_active_tasks'] ?? 0);
+            $data['is_active_selection'] = (int) ($input['is_active_selection'] ?? 0);
         }
 
         if ($existe) {
@@ -199,7 +211,10 @@ class Config extends CommonDBTM
             'default_private'   => $hereda
                 ? (int) $resuelto['default_private']
                 : ($exists ? (int) $config->fields['default_private'] : 0),
-            'resolved'          => $resuelto,
+            'is_active_selection' => $hereda
+                ? (int) $resuelto['is_active_selection']
+                : ($exists ? (int) ($config->fields['is_active_selection'] ?? 1) : 1),
+            'resolved'         => $resuelto,
             'can_update'        => Session::haveRight(self::$rightname, UPDATE),
             'save_url'          => \Plugin::getWebDir('opencitaseg') . '/front/config.form.php',
         ]);

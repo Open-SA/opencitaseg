@@ -56,6 +56,11 @@ document.addEventListener("DOMContentLoaded", function () {
     (tipo) => `#new-${tipo}-block`,
   ).join(", ");
 
+  // Enlace del encabezado de una cita. El segundo selector cubre las citas de
+  // versiones anteriores, que no llevaban la clase.
+  const SELECTOR_ENLACE_CITA =
+    'a.opencitaseg-quote-link, a[href^="#ITILFollowup_"]';
+
   // Colores del bloque de cita segun lo citado. Van inline para que se vean
   // en mails y PDF, donde citas.css no se carga; en el timeline los pisa la
   // clase modificadora con los colores de la paleta activa de GLPI.
@@ -76,6 +81,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
   let citasHabilitadas = null;
   let citaPrivadaPorDefecto = false;
+
+  function tipoHabilitado(itemtype) {
+    if (citasHabilitadas === null) return false;
+
+    return itemtype === "ITILFollowup"
+      ? citasHabilitadas.seguimientos
+      : citasHabilitadas.tareas;
+  }
 
   function contextoItil() {
     const form = document.querySelector("#new-ITILFollowup-block form");
@@ -224,12 +237,18 @@ document.addEventListener("DOMContentLoaded", function () {
   //
   // El reemplazo va con funcion para que un nombre con "$&" o "$1" no se
   // interprete como patron de String.replace().
-  function etiquetaDeCita(itemtype, autor) {
-    if (autor) return t("Quoting %s").replace("%s", () => autor);
+  //
+  // Con parcial (texto seleccionado) la etiqueta lo aclara con "(fragmento)".
+  // La tarea automatica no tiene variante: no hay autor al que atribuirle el
+  // recorte.
+  function etiquetaDeCita(itemtype, autor, parcial = false) {
+    const plantilla = parcial ? "Quoting %s (excerpt)" : "Quoting %s";
+
+    if (autor) return t(plantilla).replace("%s", () => autor);
 
     if (itemtype.endsWith("Task")) return t("Quoting an automatic task");
 
-    return t("Quoting %s").replace("%s", () => t("User"));
+    return t(plantilla).replace("%s", () => t("User"));
   }
 
   // #48: lo que el usuario escribio en el editor, sin contar los bloques de
@@ -272,9 +291,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const itemtype = item.getAttribute("data-itemtype");
       if (!idItem || !itemtype) return;
 
-      const esTarea = itemtype !== "ITILFollowup";
-      if (esTarea ? !citasHabilitadas.tareas : !citasHabilitadas.seguimientos)
-        return;
+      if (!tipoHabilitado(itemtype)) return;
 
       const contenedorAcciones = item.querySelector(".timeline-item-buttons");
 
@@ -316,7 +333,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const base = rutaBasePlugin();
     if (!base) {
-      citasHabilitadas = { seguimientos: true, tareas: true };
+      citasHabilitadas = { seguimientos: true, tareas: true, seleccion: true };
       inyectarBotones();
       return;
     }
@@ -334,6 +351,7 @@ document.addEventListener("DOMContentLoaded", function () {
         citasHabilitadas = {
           seguimientos: data.active === true,
           tareas: data.active_tasks === true,
+          seleccion: data.active_selection === true,
         };
         citaPrivadaPorDefecto = data.default_private === true;
         if (data.labels && typeof data.labels === "object") {
@@ -342,7 +360,11 @@ document.addEventListener("DOMContentLoaded", function () {
         inyectarBotones();
       })
       .catch(() => {
-        citasHabilitadas = { seguimientos: true, tareas: true };
+        citasHabilitadas = {
+          seguimientos: true,
+          tareas: true,
+          seleccion: true,
+        };
         inyectarBotones();
       });
   }
@@ -594,9 +616,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let citaOperacionEnCurso = false;
 
   document.body.addEventListener("click", function (e) {
-    const enlaceNavegacion = e.target.closest(
-      'a.opencitaseg-quote-link, a[href^="#ITILFollowup_"]',
-    );
+    const enlaceNavegacion = e.target.closest(SELECTOR_ENLACE_CITA);
     if (enlaceNavegacion) {
       e.preventDefault();
 
@@ -623,15 +643,30 @@ document.addEventListener("DOMContentLoaded", function () {
 
     e.preventDefault();
 
+    citarDeTimeline(
+      botonCitar.getAttribute("data-itemtype") || "ITILFollowup",
+      botonCitar.getAttribute("data-id"),
+    );
+  });
+
+  // Cita un seguimiento o tarea de la timeline en el formulario que
+  // corresponda: el que se esta editando, el de tarea nueva si esta abierto o
+  // el de seguimiento nuevo.
+  //
+  // Sin contenidoParcial se cita el contenido completo, que es lo que hace el
+  // boton Citar. Con contenidoParcial se cita solo ese fragmento (el texto
+  // seleccionado). Lo que se persiste es lo mismo en los dos casos: el hook
+  // solo registra el par origen/destino y nunca mira el texto citado.
+  function citarDeTimeline(
+    itemtypeCitado,
+    idSeguimiento,
+    contenidoParcial = null,
+  ) {
     if (citaOperacionEnCurso) return;
     citaOperacionEnCurso = true;
     const liberarGuard = () => {
       citaOperacionEnCurso = false;
     };
-
-    const idSeguimiento = botonCitar.getAttribute("data-id");
-    const itemtypeCitado =
-      botonCitar.getAttribute("data-itemtype") || "ITILFollowup";
 
     const elementoCitado = document.getElementById(
       `${itemtypeCitado}_${idSeguimiento}`,
@@ -693,14 +728,14 @@ document.addEventListener("DOMContentLoaded", function () {
       const elementoSeguimiento = document.getElementById(
         `${itemtypeCitado}_${idSeguimiento}`,
       );
-      let textoCitado = "...";
+      let textoCitado = contenidoParcial ?? "...";
       let autorCita = null;
 
       if (elementoSeguimiento) {
         const nodoTexto = elementoSeguimiento.querySelector(
           ".read-only-content .rich_text_container",
         );
-        if (nodoTexto) {
+        if (contenidoParcial === null && nodoTexto) {
           textoCitado = podarCitasAnidadas(nodoTexto.innerHTML) ?? "...";
         }
 
@@ -720,7 +755,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
 
-      const etiquetaCita = etiquetaDeCita(itemtypeCitado, autorCita);
+      const etiquetaCita = etiquetaDeCita(
+        itemtypeCitado,
+        autorCita,
+        contenidoParcial !== null,
+      );
       const estilo = estiloCita(itemtypeCitado);
       const htmlCita =
         `<blockquote contenteditable="false" class="mceNonEditable opencitaseg-quote${estilo.clase}" style="border-left: 3px solid ${estilo.borde}; padding-left: 10px; margin-left: 0; color: ${estilo.texto}; background-color: ${estilo.fondo}; padding: 10px; border-radius: 4px; user-select: none;">` +
@@ -859,5 +898,373 @@ document.addEventListener("DOMContentLoaded", function () {
       );
       if (hidden) hidden.value = debePrivado ? "1" : "0";
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // Citar el texto seleccionado (#56, port de la 11.3.0)
+  // -------------------------------------------------------------------------
+  //
+  // Al soltar una seleccion dentro del contenido de un seguimiento o tarea
+  // citable aparece un boton chico debajo del final de la seleccion. Se evalua
+  // en el mouseup y no en cada selectionchange para que no parpadee mientras
+  // se arrastra, y se esconde ante cualquier cosa que indique que el usuario
+  // estaba haciendo otra cosa (Esc, scroll, copiar, deseleccionar).
+
+  const MIN_CARACTERES_SELECCION = 3;
+
+  // cloneContents() no incluye al ancestro comun del rango: si la seleccion
+  // abarca varios items de una lista o varias celdas, sus hijos quedan sueltos
+  // (<li> sin <ul>, <td> sin <tr>) y el parser de podarCitasAnidadas() los
+  // descarta o los aplana. Estos se reconstruyen alrededor del fragmento.
+  const ESTRUCTURALES = ["UL", "OL", "TABLE", "THEAD", "TBODY", "TFOOT", "TR"];
+
+  const ANCLA_CITABLE = new RegExp(
+    "^#(" + TIPOS_CITABLES.join("|") + ")_(\\d+)$",
+  );
+
+  // El contenido de cada elemento de la timeline, citable o no (las
+  // soluciones, por ejemplo, tambien lo tienen).
+  const SELECTOR_CONTENIDO = ".read-only-content .rich_text_container";
+
+  let botonSeleccion = null;
+  let seleccionPendiente = null;
+  let pulsandoBotonSeleccion = false;
+
+  // Copia del rango recortada a lo que cae dentro del contenedor.
+  function recortarA(rango, contenedor) {
+    const recortado = rango.cloneRange();
+    const contenido = document.createRange();
+    contenido.selectNodeContents(contenedor);
+
+    if (recortado.compareBoundaryPoints(Range.START_TO_START, contenido) < 0) {
+      recortado.setStart(contenedor, 0);
+    }
+    if (recortado.compareBoundaryPoints(Range.END_TO_END, contenido) > 0) {
+      recortado.setEnd(contenedor, contenedor.childNodes.length);
+    }
+
+    return recortado;
+  }
+
+  // El unico contenido de la timeline que la seleccion toca con texto, con
+  // el rango recortado a el. null si no toca ninguno o toca mas de uno.
+  //
+  // Que un extremo caiga afuera del contenido es lo normal: al soltar el
+  // mouse debajo de la ultima linea, o con el triple click, el navegador
+  // lleva el extremo al nodo siguiente (el card-body, los botones del item).
+  // En vez de descartar la seleccion se recorta al contenido que toca.
+  //
+  // Se cuentan los contenidos que toca con texto y no solo los extremos para
+  // no perder nada sin aviso: arrastrando desde el encabezado de A hasta el
+  // medio de B, el inicio cae afuera de todo pero el rango cruza A entero.
+  // Y se exige texto porque el triple click puede dejar el final en el
+  // offset 0 del bloque siguiente, que lo toca sin seleccionar nada de el.
+  function contenidoSeleccionado(rango) {
+    const tocados = [];
+
+    for (const contenedor of document.querySelectorAll(SELECTOR_CONTENIDO)) {
+      if (!rango.intersectsNode(contenedor)) continue;
+
+      const recortado = recortarA(rango, contenedor);
+      if (recortado.toString().trim() === "") continue;
+
+      tocados.push({ contenedor, rango: recortado });
+      if (tocados.length > 1) return null;
+    }
+
+    if (tocados.length !== 1) return null;
+
+    const item = tocados[0].contenedor.closest(SELECTOR_CITABLES);
+
+    return item ? { ...tocados[0], item } : null;
+  }
+
+  // La cita del plugin mas interna que contiene al nodo, sin salir del
+  // contenido del seguimiento.
+  function citaAnidadaQueContiene(nodo, contenedor) {
+    const elemento =
+      nodo.nodeType === Node.ELEMENT_NODE ? nodo : nodo.parentElement;
+    let cita = elemento?.closest("blockquote");
+
+    while (cita && contenedor.contains(cita)) {
+      if (esCitaDelPlugin(cita)) return cita;
+      cita = cita.parentElement?.closest("blockquote");
+    }
+
+    return null;
+  }
+
+  // Si el usuario selecciono texto de una cita que ya estaba dentro del
+  // seguimiento, lo que quiere citar es el original. Se resuelve por el
+  // enlace del encabezado de la cita, y solo si el original sigue en la
+  // timeline (puede estar filtrado).
+  function originalDeCitaAnidada(cita) {
+    const enlace = cita.querySelector(SELECTOR_ENLACE_CITA);
+    const ancla = enlace?.getAttribute("href")?.match(ANCLA_CITABLE);
+    if (!ancla) return null;
+
+    const original = document.getElementById(`${ancla[1]}_${ancla[2]}`);
+    if (!original || !original.matches(SELECTOR_CITABLES)) return null;
+
+    return { itemtype: ancla[1], id: ancla[2] };
+  }
+
+  // Seleccionando dentro de una cita anidada se puede arrastrar su
+  // encabezado ("Citando a X:"), que no es parte del texto citado. En el
+  // markup de la 11.2.x el encabezado va en su propio <p>, y en el de
+  // versiones anteriores seguido de un <br>: se saca lo que quede vacio al
+  // principio en cualquiera de los dos casos.
+  function quitarEncabezadosDeCita(envoltorio) {
+    envoltorio
+      .querySelectorAll(SELECTOR_ENLACE_CITA)
+      .forEach((enlace) => (enlace.closest("strong") || enlace).remove());
+
+    while (envoltorio.firstChild) {
+      const primero = envoltorio.firstChild;
+      const vacio =
+        primero.nodeName === "BR" ||
+        (primero.nodeType === Node.TEXT_NODE &&
+          primero.textContent.trim() === "") ||
+        (primero.nodeType === Node.ELEMENT_NODE && esParrafoVacio(primero));
+
+      if (!vacio) break;
+
+      primero.remove();
+    }
+  }
+
+  // HTML del rango, sin citas anidadas, o null si no queda contenido propio.
+  function fragmentoHtml(rango, contenedor, dentroDeCita) {
+    let nodo = rango.cloneContents();
+
+    let ancestro = rango.commonAncestorContainer;
+    if (ancestro.nodeType !== Node.ELEMENT_NODE) {
+      ancestro = ancestro.parentElement;
+    }
+
+    // Se sube mientras el ancestro sea estructural, asi una seleccion entre
+    // celdas de la misma fila queda como <table><tbody><tr>. Las copias son
+    // superficiales: llevan los atributos pero no el resto de los hijos.
+    while (
+      ancestro &&
+      ancestro !== contenedor &&
+      ESTRUCTURALES.includes(ancestro.tagName)
+    ) {
+      const copia = ancestro.cloneNode(false);
+      copia.appendChild(nodo);
+      nodo = copia;
+      ancestro = ancestro.parentElement;
+    }
+
+    const envoltorio = document.createElement("div");
+    envoltorio.appendChild(nodo);
+
+    if (dentroDeCita) quitarEncabezadosDeCita(envoltorio);
+
+    return podarCitasAnidadas(envoltorio.innerHTML);
+  }
+
+  // Devuelve { itemtype, id, html, rect } si la seleccion actual se puede
+  // citar, o null.
+  function analizarSeleccion() {
+    const seleccion = window.getSelection();
+    if (!seleccion || seleccion.isCollapsed || seleccion.rangeCount === 0) {
+      return null;
+    }
+
+    const destino = contenidoSeleccionado(seleccion.getRangeAt(0));
+    if (!destino) return null;
+
+    const { contenedor, rango, item } = destino;
+
+    if (rango.toString().trim().length < MIN_CARACTERES_SELECCION) return null;
+
+    let itemtype = item.getAttribute("data-itemtype");
+    let id = item.getAttribute("data-items-id");
+
+    // El texto de una cita anidada es de otro autor: se cita al original, y
+    // si no se puede resolver no se ofrece, para no atribuirselo al
+    // seguimiento que lo contiene.
+    const citaAnidada = citaAnidadaQueContiene(
+      rango.commonAncestorContainer,
+      contenedor,
+    );
+    if (citaAnidada) {
+      const original = originalDeCitaAnidada(citaAnidada);
+      if (!original) return null;
+      ({ itemtype, id } = original);
+    }
+
+    if (!id || !tipoHabilitado(itemtype)) return null;
+
+    // Un item no se cita a si mismo mientras se edita (#52, #54):
+    // citarDeTimeline() lo descartaria sin aviso, asi que no se ofrece.
+    const edicion = itemEnEdicion();
+    if (
+      edicion &&
+      edicion.getAttribute("data-itemtype") === itemtype &&
+      edicion.getAttribute("data-items-id") === id
+    ) {
+      return null;
+    }
+
+    const html = fragmentoHtml(rango, contenedor, citaAnidada !== null);
+    if (html === null) return null;
+
+    return { itemtype, id, html, rect: ultimoRectangulo(rango) };
+  }
+
+  // El rectangulo de la ultima linea de la seleccion. Se descartan los de
+  // ancho cero, que aparecen al final de un parrafo seleccionado entero.
+  function ultimoRectangulo(rango) {
+    const rects = [...rango.getClientRects()].filter((r) => r.width > 0);
+
+    return rects[rects.length - 1] || rango.getBoundingClientRect();
+  }
+
+  function botonFlotante() {
+    if (botonSeleccion) return botonSeleccion;
+
+    botonSeleccion = document.createElement("button");
+    botonSeleccion.type = "button";
+    botonSeleccion.className =
+      "btn btn-sm btn-primary opencitaseg-selection-btn";
+    botonSeleccion.title = t("Quote selection");
+    // Texto como nodo, igual que el boton Citar: con los overrides (#55) lo
+    // carga un administrador y no tiene que poder meter HTML.
+    const icono = document.createElement("i");
+    icono.className = "ti ti-quote";
+    botonSeleccion.append(icono, " " + t("Quote"));
+    botonSeleccion.hidden = true;
+
+    // Sin esto el mousedown colapsa la seleccion antes del click.
+    botonSeleccion.addEventListener("mousedown", (e) => e.preventDefault());
+
+    // En pantallas tactiles el toque puede colapsar la seleccion igual, y el
+    // selectionchange resultante esconderia el boton antes de que llegue el
+    // click. Mientras se esta pulsando, ese selectionchange se ignora.
+    botonSeleccion.addEventListener("pointerdown", () => {
+      pulsandoBotonSeleccion = true;
+    });
+    botonSeleccion.addEventListener("pointercancel", () => {
+      pulsandoBotonSeleccion = false;
+    });
+
+    botonSeleccion.addEventListener("click", (e) => {
+      e.preventDefault();
+
+      const cita = seleccionPendiente;
+      ocultarBotonSeleccion();
+      if (!cita) return;
+
+      window.getSelection()?.removeAllRanges();
+      citarDeTimeline(cita.itemtype, cita.id, cita.html);
+    });
+
+    document.body.appendChild(botonSeleccion);
+
+    return botonSeleccion;
+  }
+
+  // position: fixed con coordenadas de viewport, centrado bajo el final de la
+  // seleccion y sin salirse de la pantalla.
+  function mostrarBotonSeleccion(rect) {
+    const boton = botonFlotante();
+    boton.hidden = false;
+
+    const margen = 8;
+    const separacion = 6;
+    const anchoVista = document.documentElement.clientWidth;
+    const altoVista = document.documentElement.clientHeight;
+
+    const left = Math.max(
+      margen,
+      Math.min(
+        rect.right - boton.offsetWidth / 2,
+        anchoVista - boton.offsetWidth - margen,
+      ),
+    );
+
+    // Abajo de la seleccion salvo que no entre: arriba queda tapado por el
+    // menu nativo de seleccion en pantallas tactiles.
+    let top = rect.bottom + separacion;
+    if (top + boton.offsetHeight > altoVista - margen) {
+      top = rect.top - boton.offsetHeight - separacion;
+    }
+
+    boton.style.left = `${left}px`;
+    boton.style.top = `${top}px`;
+  }
+
+  function ocultarBotonSeleccion() {
+    seleccionPendiente = null;
+    pulsandoBotonSeleccion = false;
+    if (botonSeleccion) botonSeleccion.hidden = true;
+  }
+
+  function evaluarSeleccion() {
+    // La entidad puede apagar solo el boton flotante (is_active_selection):
+    // el boton Citar de cada item sigue funcionando igual.
+    const cita = citasHabilitadas?.seleccion ? analizarSeleccion() : null;
+
+    if (!cita) {
+      ocultarBotonSeleccion();
+      return;
+    }
+
+    seleccionPendiente = cita;
+    mostrarBotonSeleccion(cita.rect);
+  }
+
+  document.addEventListener("mouseup", (e) => {
+    if (botonSeleccion?.contains(e.target)) return;
+
+    // Un click dentro de una seleccion existente la colapsa recien despues
+    // del mouseup.
+    setTimeout(evaluarSeleccion, 0);
   });
+
+  // Seleccion con Shift + flechas, Inicio o Fin.
+  document.addEventListener("keyup", (e) => {
+    if (e.shiftKey || e.key === "Shift") evaluarSeleccion();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") ocultarBotonSeleccion();
+  });
+
+  let ultimoPuntero = "mouse";
+  let esperaTactil = null;
+
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      ultimoPuntero = e.pointerType;
+    },
+    true,
+  );
+
+  document.addEventListener("selectionchange", () => {
+    if (pulsandoBotonSeleccion) return;
+
+    const seleccion = window.getSelection();
+    if (!seleccion || seleccion.isCollapsed) ocultarBotonSeleccion();
+
+    // En pantallas tactiles la seleccion se ajusta con los manejadores del
+    // sistema y no hay un mouseup confiable al terminar.
+    if (ultimoPuntero === "touch") {
+      clearTimeout(esperaTactil);
+      esperaTactil = setTimeout(evaluarSeleccion, 400);
+    }
+  });
+
+  // El boton es position: fixed y no sigue a la seleccion, asi que cualquier
+  // scroll lo esconde. Los eventos scroll no burbujean, pero la captura en
+  // document recibe tambien los de los contenedores con scroll propio.
+  document.addEventListener("scroll", ocultarBotonSeleccion, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("resize", ocultarBotonSeleccion);
+  document.addEventListener("copy", ocultarBotonSeleccion);
 });

@@ -55,6 +55,37 @@
 }
 
 /*
+ * En la timeline el texto de una cita tiene que poder seleccionarse, para
+ * citar un fragmento o copiarlo. El user-select: none es para el editor, donde
+ * el bloque es mceNonEditable, pero viaja inline en el HTML guardado y aplica
+ * tambien aca. !important porque tiene que ganarle a ese estilo inline. Los
+ * selectores por color cubren las citas de versiones anteriores, sin la clase.
+ */
+.read-only-content blockquote.opencitaseg-quote,
+.read-only-content blockquote[style*="0078d4"],
+.read-only-content blockquote[style*="0, 120, 212"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
+/*
+ * Boton flotante bajo el texto seleccionado de un seguimiento o tarea. El JS
+ * lo posiciona en coordenadas de viewport. El z-index queda por encima de los
+ * dropdowns y headers fijos de Bootstrap, pero por debajo de los modales.
+ */
+.opencitaseg-selection-btn {
+  position: fixed;
+  z-index: 1040;
+  padding: 0.15rem 0.5rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+}
+
+.opencitaseg-selection-btn[hidden] {
+  display: none;
+}
+
+/*
  * Cita de una tarea (TicketTask, ChangeTask, ProblemTask): se pinta con el
  * color de tarea para diferenciarse de la cita de un seguimiento. Los colores
  * van fijos y no con las variables de la paleta porque en los temas oscuros

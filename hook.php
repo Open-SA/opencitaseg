@@ -105,6 +105,7 @@ function plugin_opencitaseg_install()
             `is_active` tinyint NOT NULL DEFAULT 1 COMMENT 'Citas habilitadas en la entidad',
             `default_private` tinyint NOT NULL DEFAULT 0 COMMENT 'Valor inicial de is_private en la cita',
             `is_active_tasks` tinyint NOT NULL DEFAULT 1 COMMENT 'Citas habilitadas sobre tareas',
+            `is_active_selection` tinyint NOT NULL DEFAULT 1 COMMENT 'Citas de texto seleccionado',
             PRIMARY KEY (`id`),
             UNIQUE KEY `entities_id` (`entities_id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;";
@@ -118,6 +119,16 @@ function plugin_opencitaseg_install()
                 ADD COLUMN `is_active_tasks` tinyint NOT NULL DEFAULT 1
                     COMMENT 'Citas habilitadas sobre tareas'
                 AFTER `is_active`",
+            $DB->error(),
+        );
+    }
+
+    if (! $DB->fieldExists($configTable, 'is_active_selection')) {
+        $DB->doQueryOrDie(
+            "ALTER TABLE `$configTable`
+                ADD COLUMN `is_active_selection` tinyint NOT NULL DEFAULT 1
+                    COMMENT 'Citas de texto seleccionado'
+                AFTER `is_active_tasks`",
             $DB->error(),
         );
     }

@@ -35,6 +35,9 @@ foreach (
         'User',
         'Write your reply below the quote',
         'The quoted item is private, so this reply will be private too',
+        // Cita de texto seleccionado (#56).
+        'Quoting %s (excerpt)',
+        'Quote selection',
     ] as $msgid
 ) {
     $translated = __($msgid, 'opencitaseg');
@@ -47,5 +50,8 @@ echo json_encode([
     'active'          => $resolved !== null && $resolved['accepts_quotes'] && $resolved['is_active'],
     'active_tasks'    => $resolved !== null && $resolved['accepts_quotes'] && $resolved['is_active_tasks'],
     'default_private' => $resolved !== null && $resolved['default_private'],
-    'labels'          => (object) $labels,
+    // Solo apaga el boton flotante sobre el texto seleccionado (#56): que tipo
+    // se puede citar sigue dependiendo de active y active_tasks.
+    'active_selection' => $resolved !== null && $resolved['accepts_quotes'] && $resolved['is_active_selection'],
+    'labels'           => (object) $labels,
 ]);

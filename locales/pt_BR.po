@@ -109,3 +109,26 @@ msgstr "Citando uma tarefa automática"
 #: hook.php public/js/citas.js
 msgid "Write your reply below the quote"
 msgstr "Escreva sua resposta abaixo da citação"
+
+#: templates/config.html.twig
+msgid "Enable quoting selected text"
+msgstr "Habilitar citações de texto selecionado"
+
+#: templates/config.html.twig
+msgid "Quoting selected text is enabled through inheritance."
+msgstr "As citações de texto selecionado estão habilitadas por herança."
+
+#: templates/config.html.twig
+msgid "Quoting selected text is disabled through inheritance."
+msgstr "As citações de texto selecionado estão desabilitadas por herança."
+
+#. TRANS: Header of a quote block that only contains the text the user selected. %s is the author of the quoted item.
+#: ajax/isactive.php
+#, php-format
+msgid "Quoting %s (excerpt)"
+msgstr "Citando %s (trecho)"
+
+#. TRANS: Tooltip of the floating button shown under a text selection in a follow-up or task.
+#: ajax/isactive.php
+msgid "Quote selection"
+msgstr "Citar seleção"
