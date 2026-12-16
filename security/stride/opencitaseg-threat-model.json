@@ -3,7 +3,7 @@
   "summary": {
     "title": "DFD opencitaseg - Modelado STRIDE",
     "owner": "Joaquin Etchegaray",
-    "description": "Modelo de amenazas STRIDE del plugin opencitaseg (GLPI 11, linea 11.2.x): citar seguimientos y tareas dentro del mismo objeto ITIL, al crear o al editar un seguimiento, configuracion por entidad y notificacion al autor de lo citado.",
+    "description": "Modelo de amenazas STRIDE del plugin opencitaseg (GLPI 11, linea 11.2.x): citar seguimientos y tareas dentro del mismo objeto ITIL, completos o un fragmento de texto seleccionado (#56), al crear o al editar un seguimiento o una tarea, configuracion por entidad y notificacion al autor de lo citado.",
     "id": 0
   },
   "detail": {
@@ -125,7 +125,7 @@
             "data": {
               "type": "tm.Actor",
               "name": "Usuario GLPI (navegador)",
-              "description": "Tecnico o solicitante con sesion GLPI. Carga seguimientos y usa el boton Citar (citas.js).",
+              "description": "Tecnico o solicitante con sesion GLPI. Carga seguimientos y tareas y usa el boton Citar o el boton flotante sobre el texto seleccionado (citas.js, #56).",
               "outOfScope": false,
               "reasonOutOfScope": "",
               "hasOpenThreats": false,
@@ -489,7 +489,7 @@
                   "status": "Open",
                   "severity": "Low",
                   "description": "El texto citado y la etiqueta 'Citando a <autor>' se construyen en el navegador (citas.js) y viajan como parte del contenido del seguimiento. Un usuario puede editar el bloque o enviar el POST a mano y atribuirle a otra persona un texto que no escribio.",
-                  "mitigation": "Riesgo aceptado: el registro en glpi_plugin_opencitaseg_cites apunta al item real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (pre_item_add) a partir del item citado, descartando el HTML enviado por el cliente.",
+                  "mitigation": "Riesgo aceptado: el registro en glpi_plugin_opencitaseg_cites apunta al item real, el enlace de la cita navega al original y el seguimiento queda en el historial con su autor real. Mejora propuesta: reconstruir el bloque de la cita en servidor (pre_item_add) a partir del item citado, descartando el HTML enviado por el cliente. Desde #56 tambien se cita un fragmento seleccionado: el bloque lo sigue armando el cliente y aplica el mismo riesgo aceptado; el recorte en si se trata en PLG-STRIDE-011.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 1,
@@ -527,11 +527,24 @@
                   "type": "Tampering",
                   "status": "Mitigated",
                   "severity": "Low",
-                  "description": "citas.js copia el HTML del item citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o nombre malicioso podria terminar ejecutando script al mostrarse la cita.",
-                  "mitigation": "El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con escaparHtml(); el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta.",
+                  "description": "citas.js copia el HTML del item citado al editor y arma la etiqueta con el nombre del autor tomado del DOM. Un contenido o nombre malicioso podria terminar ejecutando script al mostrarse la cita. Desde #56 el contenido puede ser un fragmento de la seleccion del usuario (Range.cloneContents) y las etiquetas de los botones pueden venir de overrides de traduccion cargados por un administrador (#55).",
+                  "mitigation": "El HTML copiado es el ya renderizado y saneado por GLPI en el timeline; la etiqueta se escapa con escaparHtml(); el seguimiento se guarda por el flujo normal del core, que sanea el texto enriquecido al mostrarlo. El plugin no imprime el contenido de la cita por su cuenta. El fragmento sale del mismo DOM ya saneado del timeline: cloneContents() no crea marcado nuevo, los contenedores de listas y tablas que se reconstruyen son copias superficiales de elementos existentes, y el resultado pasa por podarCitasAnidadas(), que lo parsea con DOMParser en un documento inerte. Los textos de los botones Citar y del boton flotante se insertan como nodos de texto, no con innerHTML.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 6,
+                  "score": ""
+                },
+                {
+                  "id": "oc-threat-011",
+                  "title": "PLG-STRIDE-011: Fragmento citado fuera de contexto o atribuido a otro autor",
+                  "type": "Spoofing",
+                  "status": "Open",
+                  "severity": "Low",
+                  "description": "Con la cita de texto seleccionado (#56) un usuario puede citar solo una parte de un seguimiento o tarea y cambiarle el sentido, o seleccionar texto de una cita anidada y atribuirselo al seguimiento que la contiene en lugar de a su autor original.",
+                  "mitigation": "Riesgo aceptado: la etiqueta marca el recorte ('Citando a X (fragmento)') y el enlace navega al item completo. Si la seleccion cae dentro de una cita anidada, citas.js resuelve el original por el enlace del encabezado de esa cita y cita al original; si no puede resolverlo (original filtrado o fuera de la timeline) no ofrece el boton, para no atribuir el texto a otro autor. Una seleccion que abarca mas de un item tampoco se ofrece. En servidor la referencia pasa por las mismas validaciones que la cita completa (PLG-STRIDE-002 y 003). La entidad puede apagar la funcion con is_active_selection sin afectar el boton Citar. Verificado en GLPI 11.0.11 el 16/12/2026 (MR !83).",
+                  "modelType": "STRIDE",
+                  "new": false,
+                  "number": 11,
                   "score": ""
                 }
               ]
@@ -661,7 +674,7 @@
                   "status": "Mitigated",
                   "severity": "Low",
                   "description": "ajax/isactive.php responde si las citas estan activas para un itemtype/items_id arbitrario; podria usarse para enumerar objetos ITIL o inferir su configuracion.",
-                  "mitigation": "Requiere sesion (checkLoginUser), acepta solo Ticket/Change/Problem con id entero positivo y Config::resolveForItem() devuelve null si el usuario no puede leer el objeto (can READ). La respuesta son tres booleanos sin datos del objeto.",
+                  "mitigation": "Requiere sesion (checkLoginUser), acepta solo Ticket/Change/Problem con id entero positivo y Config::resolveForItem() devuelve null si el usuario no puede leer el objeto (can READ). La respuesta son cuatro booleanos (active_selection desde #56) y las etiquetas traducidas del catalogo del plugin (#55), sin datos del objeto.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 9,
@@ -778,7 +791,7 @@
             "data": {
               "type": "tm.Process",
               "name": "Config por entidad (front/config.form.php)",
-              "description": "Pestaña Citas en Entidad: activar citas, citas sobre tareas, privacidad por defecto, herencia.",
+              "description": "Pestaña Citas en Entidad: activar citas, citas sobre tareas, citas de texto seleccionado (#56), privacidad por defecto, herencia.",
               "outOfScope": false,
               "reasonOutOfScope": "",
               "handlesCardPayment": false,
@@ -807,7 +820,7 @@
                   "status": "Mitigated",
                   "severity": "Low",
                   "description": "Un usuario podria intentar cambiar la configuracion de citas de una entidad sobre la que no tiene derechos manipulando entities_id.",
-                  "mitigation": "config.form.php exige Session::checkRight('entity', UPDATE) y Session::haveAccessToEntity() sobre el entities_id recibido, que se castea a int. saveForEntity() solo persiste los cuatro campos conocidos, casteados a int, e ignora el resto del POST.",
+                  "mitigation": "config.form.php exige Session::checkRight('entity', UPDATE) y Session::haveAccessToEntity() sobre el entities_id recibido, que se castea a int. saveForEntity() solo persiste los cinco campos conocidos (is_active_selection desde #56), casteados a int, e ignora el resto del POST.",
                   "modelType": "STRIDE",
                   "new": false,
                   "number": 8,
@@ -1147,7 +1160,7 @@
             "data": {
               "type": "tm.Flow",
               "name": "GET itemtype / items_id",
-              "description": "Consulta de estado de citas para el objeto abierto.",
+              "description": "Consulta de estado de citas para el objeto abierto (seguimientos, tareas y texto seleccionado) y etiquetas traducidas.",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
@@ -1187,7 +1200,7 @@
             "data": {
               "type": "tm.Flow",
               "name": "POST configuracion de entidad",
-              "description": "entities_id, use_parent_config, is_active, is_active_tasks, default_private.",
+              "description": "entities_id, use_parent_config, is_active, is_active_tasks, is_active_selection, default_private.",
               "outOfScope": false,
               "isTrustBoundary": false,
               "reasonOutOfScope": "",
@@ -1593,6 +1606,6 @@
     ],
     "diagramTop": 1,
     "reviewer": "",
-    "threatTop": 10
+    "threatTop": 11
   }
 }
