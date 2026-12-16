@@ -48,3 +48,26 @@ msgstr ""
 #: src/CiteNotification.php
 msgid "Quoted in a follow-up or task"
 msgstr ""
+
+#: templates/config.html.twig
+msgid "Enable quoting selected text"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Quoting selected text is enabled through inheritance."
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Quoting selected text is disabled through inheritance."
+msgstr ""
+
+#. TRANS: Header of a quote block that only contains the text the user selected. %s is the author of the quoted item.
+#: ajax/isactive.php
+#, php-format
+msgid "Quoting %s (excerpt)"
+msgstr ""
+
+#. TRANS: Tooltip of the floating button shown under a text selection in a follow-up or task.
+#: ajax/isactive.php
+msgid "Quote selection"
+msgstr ""

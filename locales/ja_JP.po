@@ -108,3 +108,26 @@ msgstr "自動タスクを引用"
 #: hook.php public/js/citas.js
 msgid "Write your reply below the quote"
 msgstr "引用の下に返信を入力してください"
+
+#: templates/config.html.twig
+msgid "Enable quoting selected text"
+msgstr "選択したテキストの引用を有効に"
+
+#: templates/config.html.twig
+msgid "Quoting selected text is enabled through inheritance."
+msgstr "選択したテキストの引用は継承により有効です。"
+
+#: templates/config.html.twig
+msgid "Quoting selected text is disabled through inheritance."
+msgstr "選択したテキストの引用は継承により無効です。"
+
+#. TRANS: Header of a quote block that only contains the text the user selected. %s is the author of the quoted item.
+#: ajax/isactive.php
+#, php-format
+msgid "Quoting %s (excerpt)"
+msgstr "%s の回答を引用（抜粋）"
+
+#. TRANS: Tooltip of the floating button shown under a text selection in a follow-up or task.
+#: ajax/isactive.php
+msgid "Quote selection"
+msgstr "選択範囲を引用"

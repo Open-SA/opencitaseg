@@ -24,6 +24,12 @@
             ) }}
 
             {{ fields.dropdownYesNo('is_active_tasks', is_active_tasks, __('Enable quotes on tasks', 'opencitaseg')) }}
+
+            {{ fields.dropdownYesNo(
+               'is_active_selection',
+               is_active_selection,
+               __('Enable quoting selected text', 'opencitaseg')
+            ) }}
          </div>
 
          {% if not is_root and use_parent_config %}
@@ -37,6 +43,11 @@
                   {{ resolved.is_active_tasks
                      ? __('Quotes on tasks are enabled through inheritance.', 'opencitaseg')
                      : __('Quotes on tasks are disabled through inheritance.', 'opencitaseg') }}
+               </div>
+               <div>
+                  {{ resolved.is_active_selection
+                     ? __('Quoting selected text is enabled through inheritance.', 'opencitaseg')
+                     : __('Quoting selected text is disabled through inheritance.', 'opencitaseg') }}
                </div>
             </div>
          {% endif %}
@@ -62,7 +73,7 @@
             const form = heredar.form;
             const propios = [
                ...form.querySelectorAll(
-                  '[name="is_active"], [name="is_active_tasks"], [name="default_private"]',
+                  '[name="is_active"], [name="is_active_tasks"], [name="is_active_selection"], [name="default_private"]',
                ),
             ];
 
