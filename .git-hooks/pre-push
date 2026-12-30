@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# pre-push: frena cualquier push a GitHub que publique security/
+# (en la punta, o en commits nuevos que agreguen o modifiquen algo ahí).
+# Borrar security/ sí se permite. Para GitLab no hace nada.
+# El modelado STRIDE vive en opensa/glpi-plugins/informes-seguridad.
+set -euo pipefail
+
+remote_url="$2"
+case "$remote_url" in
+  *github.com*) ;;
+  *) exit 0 ;;
+esac
+
+zero=0000000000000000000000000000000000000000
+fail=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue   # borrado de ref
+  if [ -n "$(git ls-tree --name-only "$local_sha" -- security)" ] \
+     || [ -n "$(git log -1 --format=%H --diff-filter=ACMRT "$local_sha" --not --remotes=github -- security)" ]; then
+    echo "pre-push: $local_ref -> $remote_ref publicaría security/ en GitHub." >&2
+    fail=1
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "El STRIDE va en informes-seguridad, no en el repo del plugin." >&2
+  exit 1
+fi
+exit 0

@@ -133,12 +133,22 @@ function plugin_opencitaseg_install()
         );
     }
 
-    $DB->doQueryOrDie(
-        "INSERT IGNORE INTO `$configTable`
-            (`entities_id`, `use_parent_config`, `is_active`, `default_private`)
-         VALUES (0, 0, 1, 0)",
-        $DB->error(),
-    );
+    // Configuracion de la entidad raiz, solo si no existe. Antes era un
+    // INSERT IGNORE: en cada actualizacion la fila ya estaba y MySQL dejaba un
+    // warning 1062 (Duplicate entry) que GLPI registra en php-errors.log.
+    $raiz = $DB->request([
+        'FROM'  => $configTable,
+        'WHERE' => ['entities_id' => 0],
+        'LIMIT' => 1,
+    ]);
+    if (count($raiz) === 0) {
+        $DB->insert($configTable, [
+            'entities_id'       => 0,
+            'use_parent_config' => 0,
+            'is_active'         => 1,
+            'default_private'   => 0,
+        ]);
+    }
 
     if (! CiteNotification::install()) {
         return false;
